@@ -76,7 +76,7 @@ object UsageRepo {
         accounts: List<String> = Accounts.list(context),
         waitMs: Long = USAGE_WAIT_MS
     ): Map<String, State> {
-        if (Settings.demo(context)) return accounts.associateWith { cached(context, it) }
+        if (Settings.demo(context)) return accounts.associateWith { demoFetch(context, it) }
         val before = status(context)
         // The status page must not hold up the numbers: a slow one is given up on after a few
         // seconds (the last status stays).
@@ -97,6 +97,17 @@ object UsageRepo {
         status?.let { saveStatus(context, it) }
         val shown = status ?: before
         return results.mapValues { it.value.copy(status = shown) }
+    }
+
+    /** Debug builds with made-up numbers: a refresh is a short wait and one more percent. */
+    private fun demoFetch(context: Context, account: String): State {
+        Thread.sleep(300)
+        val now = cached(context, account)
+        val u = now.usage ?: return now
+        val s = u.session
+        val next = u.copy(session = s?.copy(percent = (s.percent + 1).coerceAtMost(100)), fetchedAt = System.currentTimeMillis())
+        store(context, account, next, null)
+        return now.copy(usage = next, error = null)
     }
 
     private val locks = ConcurrentHashMap<String, Any>()

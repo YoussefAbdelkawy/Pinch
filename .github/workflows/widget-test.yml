@@ -1,0 +1,53 @@
+name: Widget tap test
+on:
+  push:
+    branches: ["ci/**"]
+permissions:
+  contents: write
+jobs:
+  tap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
+          ls -l app/build/outputs/apk/*/*.apk
+      - name: Emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | $SM/sdkmanager --install "$IMG" emulator platform-tools > /dev/null
+          echo no | $SM/avdmanager create avd -n t -k "$IMG" -d pixel_6
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -memory 4096 -gpu swiftshader_indirect > emu.log 2>&1 &
+          adb=$ANDROID_HOME/platform-tools/adb
+          timeout 400 $adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 20
+          $adb shell settings put global window_animation_scale 0
+          $adb shell settings put global transition_animation_scale 0
+          $adb install -r app/build/outputs/apk/debug/app-debug.apk
+          $adb install -r widgettest/build/outputs/apk/debug/widgettest-debug.apk
+          $adb shell appwidget grantbind --package dev.pinch.widgettest --user 0
+          $adb logcat -c
+          $adb shell am instrument -w dev.pinch.widgettest/.TapTest | tee result.txt
+          $adb logcat -d -b crash,main,system | grep -iE "pinch|FATAL|ANR in|TransactionTooLarge" | tail -60 || true
+          $adb pull /sdcard/Android/data/dev.pinch.widgettest/files shots || true
+          grep -q "WIDGET-TEST PASSED" result.txt
+      - name: Keep the pictures
+        if: always()
+        run: |
+          b="shots/${GITHUB_REF_NAME//\//-}-${{ matrix.api }}"
+          mkdir -p /tmp/o && cp -r shots/* result.txt /tmp/o/ 2>/dev/null || true
+          cp -r app/build/outputs/apk/release/*.apk /tmp/o/ 2>/dev/null || true
+          cd /tmp/o && git init -q && git checkout -q -b x && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "x:refs/heads/$b"
