@@ -161,22 +161,27 @@ object WidgetRenderer {
          */
         light: Boolean = false
     ): RemoteViews {
-        val art = if (light) null else art(context, state, signedIn, widthDp, act, look)
+        val variants = variants(widthDp, heightDp, sizes, responsive)
+        val art = if (light) null else art(context, state, signedIn, widthDp, act, look, variants)
         if (responsive && Build.VERSION.SDK_INT >= 31) {
-            return RemoteViews(variantsFor(sizes).associate { k ->
+            return RemoteViews(variants.associate { k ->
                 SizeF(k.w.toFloat(), k.h.toFloat()) to one(context, state, signedIn, k, look, art, page, note)
             })
         }
-        return one(context, state, signedIn, pick(widthDp, heightDp), look, art, page, note)
+        return one(context, state, signedIn, variants.single(), look, art, page, note)
     }
 
+    private fun variants(widthDp: Int, heightDp: Int, sizes: List<SizeF>, responsive: Boolean = true): List<Variant> =
+        if (responsive && Build.VERSION.SDK_INT >= 31) variantsFor(sizes) else listOf(pick(widthDp, heightDp))
+
     /** Draws the crab's loop ahead of time, so the full redraw that needs it is ready at once. */
-    fun prepare(context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, look: Look) {
-        art(context, state, signedIn, widthDp, null, look)
+    fun prepare(context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, heightDp: Int, sizes: List<SizeF>, look: Look) {
+        art(context, state, signedIn, widthDp, null, look, variants(widthDp, heightDp, sizes))
     }
 
     private fun art(
-        context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, act: List<Frame>?, look: Look
+        context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, act: List<Frame>?, look: Look,
+        variants: List<Variant>
     ): Art {
         val theme = look.theme
         val usage = state.usage
@@ -189,6 +194,9 @@ object WidgetRenderer {
             halves in 1..2 -> hearts(halves, 1f).let { still -> listOf(still, hearts(halves, 0.6f)) + List(5) { still } }
             else -> listOf(hearts(halves, 1f))
         }
+
+        // Too small for the crab in every shape it takes: nothing to draw.
+        if (variants.none { it.kind == Kind.WIDE }) return Art(emptyList(), 0, hearts)
 
         // The stage: one seamless loop of composed frames (scene + moving things + crab).
         // The stage spans the full width, under the big number too, so Clawd can roam all of it.

@@ -96,7 +96,7 @@ He also moves along the scene as your session fills up, so his position shows yo
 - **Pinch only talks to Anthropic.** It connects to `api.anthropic.com` for your usage, `platform.claude.com` for sign-in, `status.claude.com` for the public status page, and `api.github.com` once a day to see whether a newer Pinch is out (you can turn that off; nothing about you is sent). It has no server of its own, no ads and no tracking.
 - **Your sign-in is encrypted on your phone.** The key is stored in the Android Keystore, and the token is never logged or backed up. **Sign out** (or **Remove**, with several accounts) deletes it, with that account's numbers and history.
 - **The sign-in steps are protected.** The sign-in page opens in your own browser. The code is hidden from screenshots and other apps. The clipboard is cleared after you connect.
-- **It asks for very few permissions:** internet access and network state.
+- **It asks for very few permissions:** internet access, network state, vibration and (only if you want alerts) notifications.
 
 For details, see [SECURITY.md](SECURITY.md).
 
@@ -114,7 +114,7 @@ You can also report the warning to your antivirus as a false positive.
 
 Pinch asks Anthropic for your usage in the same way Claude Code does for its `/usage` command. Anthropic does not offer a separate public API for this, so this is the most direct source there is.
 
-- The numbers refresh in the background, when you open the app, and when you tap refresh.
+- The numbers refresh in the background, when you open the app, and when you tap the arrow on the widget. The app does not open for that. At 1 cell wide there is no room for an arrow, so a tap anywhere on the widget refreshes it.
 - Your sign-in renews itself, so you only sign in once.
 - If your phone is offline, the widget keeps the last numbers and says "offline".
 - If Anthropic changes the data format, the widget tells you instead of showing old numbers. An app update will fix it.
