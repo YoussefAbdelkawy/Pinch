@@ -316,7 +316,17 @@ object WidgetRenderer {
             }
         }
         when (k.kind) {
-            Kind.MINI -> v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, if (k.h >= 110) 26f else 22f)
+            Kind.MINI -> {
+                // One cell is about 60 dp: slim edges, so "100%" and the reset time fit whole.
+                val side = dp(context, 4)
+                v.setViewPadding(R.id.content, side, dp(context, 6), side, dp(context, 6))
+                v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 21f)
+            }
+            Kind.STRIP -> if (tiny) {
+                v.setViewPadding(R.id.content, dp(context, 12), dp(context, 6), dp(context, 30), dp(context, 6))
+                v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 20f)
+                for (id in intArrayOf(R.id.session_reset, R.id.session_note)) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, 11f)
+            }
             Kind.NARROW -> v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 30f)
             else -> {}
         }
@@ -413,7 +423,7 @@ object WidgetRenderer {
                 show(R.id.week_row, k.h >= 110 && hasWeek)
                 show(R.id.week_bars, false)
                 show(R.id.week_reset, false)
-                v.setInt(R.id.content, "setGravity", Gravity.CENTER)
+                v.setInt(R.id.body, "setGravity", Gravity.CENTER)
             }
             Kind.NARROW -> {
                 val tall = k.h >= 200
@@ -422,7 +432,7 @@ object WidgetRenderer {
                 show(R.id.week_row, hasWeek)
                 show(R.id.week_bars, tall && hasWeek)
                 show(R.id.week_reset, tall && hasWeek)
-                v.setInt(R.id.content, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
+                v.setInt(R.id.body, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
             }
             Kind.STRIP -> show(R.id.week_row, hasWeek)
             Kind.WIDE -> {
@@ -522,6 +532,8 @@ object WidgetRenderer {
 
     private fun frame(context: Context, bmp: Bitmap) =
         RemoteViews(context.packageName, R.layout.widget_frame).apply { setImageViewBitmap(R.id.frame, bmp) }
+
+    private fun dp(context: Context, v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
     private fun note(v: RemoteViews, text: String, color: Int) {
         v.setTextViewText(R.id.session_note, text)
