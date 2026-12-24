@@ -74,8 +74,8 @@
         </LinearLayout>
 
         <!-- The header stays at the top, by the refresh arrow, however tall the widget is; the rest
-             centres itself in the space below. (With the header centred too, the arrow used to
-             slide out of its touch area on a tall widget, and a tap on it opened the app.) -->
+             centres itself in the space below. (With the header centred too, the arrow slid
+             away from its large touch area on a tall widget: a tap a little off opened the app.) -->
         <LinearLayout
             android:id="@+id/body"
             android:layout_width="match_parent"
