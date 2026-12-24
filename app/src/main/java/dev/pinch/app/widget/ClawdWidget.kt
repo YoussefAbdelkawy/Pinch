@@ -98,14 +98,21 @@ class ClawdWidget : AppWidgetProvider() {
         fun prepare(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             for (id in ids(context)) {
+                val o = manager.getAppWidgetOptions(id)
                 val account = Accounts.forWidget(context, id)
                 val signedIn = ClaudeAuth.hasTokens(context, account) && ClaudeAuth.isSignedIn(context)
-                WidgetRenderer.prepare(context, UsageRepo.cached(context, account), signedIn, widthOf(manager.getAppWidgetOptions(id)), WidgetRenderer.look(context, account))
+                WidgetRenderer.prepare(context, UsageRepo.cached(context, account), signedIn, widthOf(o), heightOf(o), sizesOf(o), WidgetRenderer.look(context, account))
             }
         }
 
         /** Portrait: width is the minimum, height the maximum the launcher reports. */
         private fun widthOf(o: Bundle) = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
+        private fun heightOf(o: Bundle) = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 200
+
+        /** Every size the launcher shows it at (upright, sideways), where it says so. */
+        @Suppress("DEPRECATION")
+        private fun sizesOf(o: Bundle): List<SizeF> =
+            if (Build.VERSION.SDK_INT >= 31) o.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty() else emptyList()
 
         private fun render(
             context: Context, manager: AppWidgetManager, id: Int,
@@ -117,9 +124,8 @@ class ClawdWidget : AppWidgetProvider() {
             val page = WidgetRenderer.Page.of(context, account, id)
             val o = manager.getAppWidgetOptions(id)
             val w = widthOf(o)
-            val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).takeIf { it > 0 } ?: 200
-            @Suppress("DEPRECATION")
-            val sizes = if (Build.VERSION.SDK_INT >= 31) o.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty() else emptyList()
+            val h = heightOf(o)
+            val sizes = sizesOf(o)
             val look = WidgetRenderer.look(context, account)
             fun views(act: List<Frame>?) =
                 WidgetRenderer.build(context, state, signedIn, w, h, act, look, page = page, sizes = sizes, note = note, light = light)

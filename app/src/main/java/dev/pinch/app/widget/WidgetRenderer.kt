@@ -161,22 +161,27 @@ object WidgetRenderer {
          */
         light: Boolean = false
     ): RemoteViews {
-        val art = if (light) null else art(context, state, signedIn, widthDp, act, look)
+        val variants = variants(widthDp, heightDp, sizes, responsive)
+        val art = if (light) null else art(context, state, signedIn, widthDp, act, look, variants)
         if (responsive && Build.VERSION.SDK_INT >= 31) {
-            return RemoteViews(variantsFor(sizes).associate { k ->
+            return RemoteViews(variants.associate { k ->
                 SizeF(k.w.toFloat(), k.h.toFloat()) to one(context, state, signedIn, k, look, art, page, note)
             })
         }
-        return one(context, state, signedIn, pick(widthDp, heightDp), look, art, page, note)
+        return one(context, state, signedIn, variants.single(), look, art, page, note)
     }
 
+    private fun variants(widthDp: Int, heightDp: Int, sizes: List<SizeF>, responsive: Boolean = true): List<Variant> =
+        if (responsive && Build.VERSION.SDK_INT >= 31) variantsFor(sizes) else listOf(pick(widthDp, heightDp))
+
     /** Draws the crab's loop ahead of time, so the full redraw that needs it is ready at once. */
-    fun prepare(context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, look: Look) {
-        art(context, state, signedIn, widthDp, null, look)
+    fun prepare(context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, heightDp: Int, sizes: List<SizeF>, look: Look) {
+        art(context, state, signedIn, widthDp, null, look, variants(widthDp, heightDp, sizes))
     }
 
     private fun art(
-        context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, act: List<Frame>?, look: Look
+        context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, act: List<Frame>?, look: Look,
+        variants: List<Variant>
     ): Art {
         val theme = look.theme
         val usage = state.usage
@@ -189,6 +194,9 @@ object WidgetRenderer {
             halves in 1..2 -> hearts(halves, 1f).let { still -> listOf(still, hearts(halves, 0.6f)) + List(5) { still } }
             else -> listOf(hearts(halves, 1f))
         }
+
+        // Too small for the crab in every shape it takes: nothing to draw.
+        if (variants.none { it.kind == Kind.WIDE }) return Art(emptyList(), 0, hearts)
 
         // The stage: one seamless loop of composed frames (scene + moving things + crab).
         // The stage spans the full width, under the big number too, so Clawd can roam all of it.
@@ -308,7 +316,17 @@ object WidgetRenderer {
             }
         }
         when (k.kind) {
-            Kind.MINI -> v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, if (k.h >= 110) 26f else 22f)
+            Kind.MINI -> {
+                // One cell is about 60 dp: slim edges, so "100%" and the reset time fit whole.
+                val side = dp(context, 4)
+                v.setViewPadding(R.id.content, side, dp(context, 6), side, dp(context, 6))
+                v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 21f)
+            }
+            Kind.STRIP -> if (tiny) {
+                v.setViewPadding(R.id.content, dp(context, 12), dp(context, 6), dp(context, 30), dp(context, 6))
+                v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 20f)
+                for (id in intArrayOf(R.id.session_reset, R.id.session_note)) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, 11f)
+            }
             Kind.NARROW -> v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 30f)
             else -> {}
         }
@@ -405,7 +423,7 @@ object WidgetRenderer {
                 show(R.id.week_row, k.h >= 110 && hasWeek)
                 show(R.id.week_bars, false)
                 show(R.id.week_reset, false)
-                v.setInt(R.id.content, "setGravity", Gravity.CENTER)
+                v.setInt(R.id.body, "setGravity", Gravity.CENTER)
             }
             Kind.NARROW -> {
                 val tall = k.h >= 200
@@ -414,7 +432,7 @@ object WidgetRenderer {
                 show(R.id.week_row, hasWeek)
                 show(R.id.week_bars, tall && hasWeek)
                 show(R.id.week_reset, tall && hasWeek)
-                v.setInt(R.id.content, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
+                v.setInt(R.id.body, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
             }
             Kind.STRIP -> show(R.id.week_row, hasWeek)
             Kind.WIDE -> {
@@ -514,6 +532,8 @@ object WidgetRenderer {
 
     private fun frame(context: Context, bmp: Bitmap) =
         RemoteViews(context.packageName, R.layout.widget_frame).apply { setImageViewBitmap(R.id.frame, bmp) }
+
+    private fun dp(context: Context, v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
     private fun note(v: RemoteViews, text: String, color: Int) {
         v.setTextViewText(R.id.session_note, text)

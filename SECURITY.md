@@ -27,7 +27,7 @@ Please report vulnerabilities privately through GitHub's **Report a vulnerabilit
 
 Usage percentages, reset times and look settings live in ordinary app-private storage; they are not secrets.
 
-Permissions are kept to the minimum: internet, network state, and the wake lock WorkManager needs for background refresh. The boot and foreground-service permissions WorkManager adds by default are removed, and class names are not obfuscated, because both are common antivirus triggers for sideloaded apps.
+Permissions are kept to the minimum: internet, network state, vibration (the tap you feel on refresh) and, if you turn alerts on, notifications. The app uses no libraries besides Kotlin's standard library, so nothing else can add permissions or code of its own. Class names are not obfuscated, because that is a common antivirus trigger for sideloaded apps.
 
 ## Deliberately not done (they would cost you in day-to-day use)
 

@@ -57,101 +57,113 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/pct"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:text="@string/dash_pct"
-            android:textColor="#FFF4F4F5"
-            android:textSize="28sp" />
-
-        <TextView
-            android:id="@+id/left_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:textColor="#FF8B8B94"
-            android:textSize="10sp" />
-
-        <ViewFlipper
-            android:id="@+id/hearts"
-            android:layout_width="46dp"
-            android:layout_height="12dp"
-            android:layout_marginTop="3dp"
-            android:autoStart="true"
-            android:flipInterval="160" />
-
-        <include layout="@layout/widget_bar_session" />
-
+        <!-- The header stays at the top, by the refresh arrow, however tall the widget is; the rest
+             centres itself in the space below. (With the header centred too, the arrow used to
+             slide out of its touch area on a tall widget, and a tap on it opened the app.) -->
         <LinearLayout
-            android:id="@+id/session_row"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:orientation="horizontal">
-
-            <Chronometer
-                android:id="@+id/session_reset"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:textColor="#FFE4E4E7"
-                android:textSize="11sp"
-                android:visibility="gone" />
+            android:id="@+id/body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/session_note"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:singleLine="true"
-                android:text="@string/loading"
-                android:textColor="#FFE4E4E7"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/week_row"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="bottom"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/week_label"
+                android:id="@+id/pct"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.08"
-                android:text="@string/week"
-                android:textColor="#FFB4B4BC"
-                android:textSize="10sp" />
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:text="@string/dash_pct"
+                android:textColor="#FFF4F4F5"
+                android:textSize="28sp" />
 
             <TextView
-                android:id="@+id/week_pct"
+                android:id="@+id/left_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingStart="5dp"
                 android:singleLine="true"
-                android:textColor="#FFF4F4F5"
-                android:textSize="11sp" />
+                android:textColor="#FF8B8B94"
+                android:textSize="10sp" />
+
+            <ViewFlipper
+                android:id="@+id/hearts"
+                android:layout_width="46dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="3dp"
+                android:autoStart="true"
+                android:flipInterval="160" />
+
+            <include layout="@layout/widget_bar_session" />
+
+            <LinearLayout
+                android:id="@+id/session_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:orientation="horizontal">
+
+                <Chronometer
+                    android:id="@+id/session_reset"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:textColor="#FFE4E4E7"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/session_note"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="@string/loading"
+                    android:textColor="#FFE4E4E7"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/week_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/week_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.08"
+                    android:text="@string/week"
+                    android:textColor="#FFB4B4BC"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/week_pct"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="5dp"
+                    android:singleLine="true"
+                    android:textColor="#FFF4F4F5"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <include layout="@layout/widget_bar_week" />
+
+            <TextView
+                android:id="@+id/week_reset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="#FF8B8B94"
+                android:textSize="10sp" />
         </LinearLayout>
-
-        <include layout="@layout/widget_bar_week" />
-
-        <TextView
-            android:id="@+id/week_reset"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="#FF8B8B94"
-            android:textSize="10sp" />
     </LinearLayout>
     <!-- With several accounts, at sizes with no room for the name: the account's letter. Tap: next account. -->
     <TextView
