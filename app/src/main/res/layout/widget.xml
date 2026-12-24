@@ -62,36 +62,15 @@
                 android:textColor="#FF8B8B94"
                 android:textSize="11sp" />
 
-            <ImageView
-                android:id="@+id/refresh"
-                android:layout_width="40dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="-5dp"
-                android:layout_marginBottom="-5dp"
-                android:layout_marginEnd="-4dp"
-                android:contentDescription="@string/refresh"
-                android:paddingStart="16dp"
-                android:paddingEnd="4dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp"
-                android:src="@drawable/ic_refresh" />
-
-            <!-- Shown for a tap: the arrow gives one quick turn. Square content so it turns round. -->
-            <ProgressBar
-                android:id="@+id/refresh_nudge"
-                android:layout_width="40dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="-5dp"
-                android:layout_marginBottom="-5dp"
-                android:layout_marginEnd="-4dp"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/refresh_nudge"
-                android:indeterminateTint="#FF8B8B94"
-                android:paddingStart="17dp"
-                android:paddingEnd="5dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp"
-                android:visibility="gone" />
+            <TextView
+                android:id="@+id/updated"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="24dp"
+                android:paddingStart="6dp"
+                android:singleLine="true"
+                android:textColor="#FF6B7280"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- The stage Clawd walks on spans the whole width; the big number sits over its left end. -->
@@ -271,7 +250,7 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Footer: service status and freshness -->
+        <!-- Footer: service status -->
         <LinearLayout
             android:id="@+id/footer"
             android:layout_width="match_parent"
@@ -288,15 +267,6 @@
                 android:singleLine="true"
                 android:textColor="#FFD4D4D8"
                 android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/updated"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="6dp"
-                android:singleLine="true"
-                android:textColor="#FF6B7280"
-                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
     <!-- With several accounts, at sizes with no room for the name: the account's letter. Tap: next account. -->
@@ -306,7 +276,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_marginTop="5dp"
-        android:layout_marginEnd="6dp"
+        android:layout_marginEnd="38dp"
         android:background="@drawable/badge_bg"
         android:fontFamily="sans-serif-medium"
         android:minWidth="16dp"
@@ -331,13 +301,39 @@
         android:letterSpacing="0.5"
         android:textSize="11sp"
         android:visibility="gone" />
-    <!-- The refresh button's real touch area: bigger than the arrow, and on top of everything,
-         so a tap near the arrow refreshes instead of falling through to "open the app" on the
-         card behind it. Shown with the header (code sets it). -->
+    <!-- The refresh button. It sits on top of everything and is much bigger than its arrow, so a tap
+         near the arrow refreshes instead of falling through to "open the app" on the card behind.
+         The ripple is the launcher's own: it answers the finger before Pinch has even woken up. -->
     <FrameLayout
         android:id="@+id/refresh_hit"
         android:layout_width="64dp"
-        android:layout_height="44dp"
+        android:layout_height="48dp"
         android:layout_gravity="top|end"
-        android:contentDescription="@string/refresh" />
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/refresh">
+
+        <ImageView
+            android:id="@+id/refresh"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="9dp"
+            android:layout_marginEnd="14dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_refresh" />
+
+        <!-- Shown while the numbers are on their way: the same arrow, turning. -->
+        <ProgressBar
+            android:id="@+id/refresh_nudge"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="9dp"
+            android:layout_marginEnd="14dp"
+            android:importantForAccessibility="no"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/refresh_nudge"
+            android:indeterminateTint="#FF8B8B94"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>

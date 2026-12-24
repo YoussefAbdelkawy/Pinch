@@ -156,6 +156,13 @@ data class Usage(
     }
 }
 
+/**
+ * Whether two reset times mean the same window. Anthropic's reset time for one window can move by
+ * a few seconds from one answer to the next, so equal is too strict; windows are hours apart.
+ */
+fun sameWindow(a: Long?, b: Long?): Boolean =
+    if (a == null || b == null) a == b else kotlin.math.abs(a - b) < 10 * 60_000L
+
 /** optString gives "null" for JSON null; normalise that and "" to Kotlin null. */
 internal fun JSONObject.optStr(key: String): String? =
     if (!has(key) || isNull(key)) null else optString(key).takeIf { it.isNotEmpty() && it != "null" }

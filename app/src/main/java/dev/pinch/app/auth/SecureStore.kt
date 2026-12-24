@@ -24,6 +24,9 @@ class SecureStore(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** Whether something is kept under [key], without the slow trip to the security chip to read it. */
+    fun has(key: String): Boolean = prefs.contains(key)
+
     fun get(key: String): String? {
         val stored = prefs.getString(key, null) ?: return null
         return try {

@@ -84,7 +84,7 @@ def main():
         '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
         '    <solid android:color="#FF1C1326" />\n'
         '</shape>\n', encoding="utf-8")
-    # The widget picker preview is a real render: res/drawable-nodpi/widget_preview.png.
+    # The widget picker preview is a real render: res/drawable-nodpi/widget_preview.webp.
     (RES / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'

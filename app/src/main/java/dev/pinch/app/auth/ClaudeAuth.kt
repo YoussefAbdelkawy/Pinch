@@ -54,7 +54,7 @@ object ClaudeAuth {
     fun hasTokens(context: Context, account: String): Boolean {
         if (Settings.demo(context)) return true
         val s = store(context)
-        return s.get(k(account, K_REFRESH)) != null || s.get(k(account, K_ACCESS)) != null
+        return s.has(k(account, K_REFRESH)) || s.has(k(account, K_ACCESS))
     }
 
     fun signOut(context: Context, account: String) {
@@ -86,7 +86,7 @@ object ClaudeAuth {
             .build().toString()
     }
 
-    fun hasPendingLogin(context: Context, account: String) = store(context).get(k(account, K_VERIFIER)) != null
+    fun hasPendingLogin(context: Context, account: String) = store(context).has(k(account, K_VERIFIER))
 
     /**
      * Exchanges the code from the callback page ("code#state") for tokens of [account].

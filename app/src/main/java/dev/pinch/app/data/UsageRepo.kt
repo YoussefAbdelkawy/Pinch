@@ -21,7 +21,7 @@ object UsageRepo {
     private const val USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
     private const val STATUS_URL = "https://status.claude.com/api/v2/summary.json"
     private const val PREFS = "usage_cache"
-    private const val STATUS_WAIT_MS = 2_000L
+    private const val STATUS_WAIT_MS = 300L
     private const val USAGE_WAIT_MS = 30_000L
 
     data class State(
@@ -76,11 +76,10 @@ object UsageRepo {
         accounts: List<String> = Accounts.list(context),
         waitMs: Long = USAGE_WAIT_MS
     ): Map<String, State> {
-        if (Settings.demo(context)) return accounts.associateWith { cached(context, it) }
+        if (Settings.demo(context)) return accounts.associateWith { demoFetch(context, it) }
         val before = status(context)
-        // The status page must not hold up the numbers: a slow one is given up on after a few
-        // seconds (the last status stays).
-        val statusTask = FutureTask { fetchStatus() }.also { Thread(it).start() }
+        // The status page must not hold up the numbers: a slow one shows from the next redraw on.
+        val statusTask = FutureTask { fetchStatus()?.also { saveStatus(context, it) } }.also { Thread(it).start() }
         val tasks = accounts.associateWith { a -> FutureTask { refreshOne(context, a) }.also { Thread(it).start() } }
         val results = tasks.mapValues { (a, t) ->
             try {
@@ -94,9 +93,19 @@ object UsageRepo {
         } catch (_: Exception) {
             null
         }
-        status?.let { saveStatus(context, it) }
         val shown = status ?: before
         return results.mapValues { it.value.copy(status = shown) }
+    }
+
+    /** Debug builds with made-up numbers: a refresh is a short wait and one more percent. */
+    private fun demoFetch(context: Context, account: String): State {
+        Thread.sleep(300)
+        val now = cached(context, account)
+        val u = now.usage ?: return now
+        val s = u.session
+        val next = u.copy(session = s?.copy(percent = (s.percent + 1).coerceAtMost(100)), fetchedAt = System.currentTimeMillis())
+        store(context, account, next, null)
+        return now.copy(usage = next, error = null)
     }
 
     private val locks = ConcurrentHashMap<String, Any>()
@@ -125,7 +134,7 @@ object UsageRepo {
     }
 
     private fun reset(old: Limit?, new: Limit?) = old?.resetsAt != null && new != null &&
-        (new.resetsAt == null || new.resetsAt > old.resetsAt) && new.percent < old.percent
+        !sameWindow(old.resetsAt, new.resetsAt) && (new.resetsAt == null || new.resetsAt > old.resetsAt) && new.percent < old.percent
 
     /** Forgets an account's numbers (it was removed). The shared status stays. */
     fun clear(context: Context, account: String) = prefs(context, account).edit().remove("usage").remove("error").commit()

@@ -21,8 +21,8 @@ android {
         applicationId = "dev.pinch.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "1.4.1"
+        versionCode = 14
+        versionName = "1.5.0"
     }
 
     signingConfigs {
@@ -58,14 +58,17 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    packaging {
+        // Descriptions of Kotlin for tools and reflection; nothing in the app reads them.
+        resources.excludes += setOf("**/*.kotlin_builtins", "kotlin-tooling-metadata.json", "META-INF/*.version", "META-INF/**/LICENSE.txt", "DebugProbesKt.bin")
+    }
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.work:work-runtime-ktx:2.9.0")
+    // The app itself uses nothing but Android and Kotlin's standard library.
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
 }

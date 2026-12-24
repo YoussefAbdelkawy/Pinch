@@ -61,7 +61,7 @@ object Settings {
     fun checkUpdates(context: Context): Boolean = prefs(context).getBoolean("check_updates", true)
     fun setCheckUpdates(context: Context, on: Boolean) = prefs(context).edit().putBoolean("check_updates", on).apply()
 
-    /** Minutes between background refreshes; WorkManager's floor is 15. */
+    /** Minutes between background refreshes; Android's floor for background jobs is 15. */
     fun intervalMinutes(context: Context): Int = prefs(context).getInt("interval", 15)
     fun setIntervalMinutes(context: Context, minutes: Int) = prefs(context).edit().putInt("interval", minutes).apply()
 }

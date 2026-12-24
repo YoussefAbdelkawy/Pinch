@@ -41,7 +41,8 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingEnd="24dp">
 
             <TextView
                 android:id="@+id/title"
@@ -54,29 +55,6 @@
                 android:text="@string/widget_title_short"
                 android:textColor="#FFB4B4BC"
                 android:textSize="11sp" />
-
-            <ImageView
-                android:id="@+id/refresh"
-                android:layout_width="26dp"
-                android:layout_height="22dp"
-                android:contentDescription="@string/refresh"
-                android:paddingStart="6dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:src="@drawable/ic_refresh" />
-
-            <ProgressBar
-                android:id="@+id/refresh_nudge"
-                android:layout_width="26dp"
-                android:layout_height="22dp"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/refresh_nudge"
-                android:indeterminateTint="#FF8B8B94"
-                android:paddingStart="7dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="1dp"
-                android:paddingBottom="2dp"
-                android:visibility="gone" />
         </LinearLayout>
 
         <TextView
@@ -192,13 +170,56 @@
         android:textColor="#FFE4E4E7"
         android:textSize="9sp"
         android:visibility="gone" />
-    <!-- The refresh button's real touch area: bigger than the arrow, and on top of everything,
-         so a tap near the arrow refreshes instead of falling through to "open the app" on the
-         card behind it. Shown with the header (code sets it). -->
+    <!-- The same letter where the refresh arrow has the top corner. -->
+    <TextView
+        android:id="@+id/badge_low"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="7dp"
+        android:background="@drawable/badge_bg"
+        android:fontFamily="sans-serif-medium"
+        android:minWidth="16dp"
+        android:gravity="center"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textColor="#FFE4E4E7"
+        android:textSize="9sp"
+        android:visibility="gone" />
+    <!-- The refresh button. It sits on top of everything and is much bigger than its arrow, so a tap
+         near the arrow refreshes instead of falling through to "open the app" on the card behind.
+         The ripple is the launcher's own: it answers the finger before Pinch has even woken up. -->
     <FrameLayout
         android:id="@+id/refresh_hit"
         android:layout_width="56dp"
-        android:layout_height="40dp"
+        android:layout_height="48dp"
         android:layout_gravity="top|end"
-        android:contentDescription="@string/refresh" />
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/refresh">
+
+        <ImageView
+            android:id="@+id/refresh"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_refresh" />
+
+        <!-- Shown while the numbers are on their way: the same arrow, turning. -->
+        <ProgressBar
+            android:id="@+id/refresh_nudge"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/refresh_nudge"
+            android:indeterminateTint="#FF8B8B94"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>

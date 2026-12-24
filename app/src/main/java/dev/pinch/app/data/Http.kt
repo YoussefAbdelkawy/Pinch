@@ -31,6 +31,8 @@ object Http {
         val u = URL(url)
         require(u.protocol == "https" && u.host in ALLOWED_HOSTS) { "blocked host" }
         val conn = u.openConnection() as HttpsURLConnection
+        // A finished answer leaves the connection open for the next one to the same host, which
+        // then skips the slow handshake; only a broken one is closed.
         return try {
             conn.requestMethod = method
             conn.instanceFollowRedirects = false
@@ -48,9 +50,8 @@ object Http {
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             Response(code, stream?.use { readCapped(it) })
         } catch (_: Exception) {
-            Response(-1, null)
-        } finally {
             conn.disconnect()
+            Response(-1, null)
         }
     }
 

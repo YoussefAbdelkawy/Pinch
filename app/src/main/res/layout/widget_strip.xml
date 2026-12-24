@@ -31,7 +31,7 @@
         android:orientation="horizontal"
         android:paddingStart="14dp"
         android:paddingTop="6dp"
-        android:paddingEnd="14dp"
+        android:paddingEnd="36dp"
         android:paddingBottom="6dp">
 
         <LinearLayout
@@ -93,25 +93,6 @@
                     android:text="@string/loading"
                     android:textColor="#FFE4E4E7"
                     android:textSize="12sp" />
-
-                <ImageView
-                    android:id="@+id/refresh"
-                    android:layout_width="24dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@string/refresh"
-                    android:paddingStart="6dp"
-                    android:src="@drawable/ic_refresh" />
-
-                <ProgressBar
-                    android:id="@+id/refresh_nudge"
-                    android:layout_width="24dp"
-                    android:layout_height="18dp"
-                    android:indeterminate="true"
-                    android:indeterminateDrawable="@drawable/refresh_nudge"
-                    android:indeterminateTint="#FF8B8B94"
-                    android:paddingStart="7dp"
-                    android:paddingEnd="1dp"
-                    android:visibility="gone" />
             </LinearLayout>
 
             <include layout="@layout/widget_bar_session" />
@@ -157,4 +138,39 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+    <!-- The refresh button. It sits on top of everything and is much bigger than its arrow, so a tap
+         near the arrow refreshes instead of falling through to "open the app" on the card behind.
+         The ripple is the launcher's own: it answers the finger before Pinch has even woken up. -->
+    <FrameLayout
+        android:id="@+id/refresh_hit"
+        android:layout_width="52dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/refresh">
+
+        <ImageView
+            android:id="@+id/refresh"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginTop="0dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_refresh" />
+
+        <!-- Shown while the numbers are on their way: the same arrow, turning. -->
+        <ProgressBar
+            android:id="@+id/refresh_nudge"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginTop="0dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/refresh_nudge"
+            android:indeterminateTint="#FF8B8B94"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>

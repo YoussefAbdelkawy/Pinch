@@ -55,6 +55,19 @@
     <string name="connect">Connect</string>
     <string name="connecting">Connecting…</string>
     <string name="refreshing">Refreshing…</string>
+    <!-- The answer to a tap on the widget's refresh button, shown for a moment -->
+    <string name="note_wait">refreshing…</string>
+    <string name="note_wait_short">wait…</string>
+    <string name="note_done">updated just now ✓</string>
+    <string name="note_done_short">updated ✓</string>
+    <string name="note_offline">no internet · showing the last numbers</string>
+    <string name="note_offline_short">no internet</string>
+    <string name="note_busy">Claude is busy · try again in a minute</string>
+    <string name="note_busy_short">try later</string>
+    <string name="note_trying">slow connection · still trying…</string>
+    <string name="note_trying_short">still trying…</string>
+    <string name="note_failed">that did not work · try again</string>
+    <string name="note_failed_short">try again</string>
     <string name="refresh_now">Refresh now</string>
     <string name="sign_out">Sign out</string>
     <string name="after_approve">After approving, copy the code and paste it below.</string>
@@ -92,7 +105,7 @@
     <string name="history_day">24 hours</string>
     <string name="history_sessions">Sessions</string>
     <string name="history_empty">Your history starts now. Pinch saves a point every time it refreshes, so the chart fills in over the next few hours.</string>
-    <string name="history_private">Kept on this phone only, for 35 days. Touch the chart to read a value.</string>
+    <string name="history_private">Kept on this phone only, for 8 days. Touch the chart to read a value.</string>
     <string name="history_day_caption">Highest in the last 24 hours: %d%%</string>
     <plurals name="history_sessions_caption">
         <item quantity="one">%1$d session in 7 days · average peak %2$d%% · hit the limit %3$d times</item>

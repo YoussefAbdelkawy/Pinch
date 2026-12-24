@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import dev.pinch.app.data.Limit
 import dev.pinch.app.data.Usage
+import dev.pinch.app.data.sameWindow
 import dev.pinch.app.ui.MainActivity
 
 /**
@@ -38,7 +39,7 @@ object Alerts {
         val lvl = level(limit.percent)
         if (lvl == 0) return null
         val parts = said?.split(':')
-        val sameWindow = parts?.getOrNull(0) == limit.resetsAt.toString()
+        val sameWindow = parts != null && sameWindow(parts[0].toLongOrNull(), limit.resetsAt)
         val before = if (sameWindow) parts?.getOrNull(1)?.toIntOrNull() ?: 0 else 0
         return lvl.takeIf { it > before }
     }

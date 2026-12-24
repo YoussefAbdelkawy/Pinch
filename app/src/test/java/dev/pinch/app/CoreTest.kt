@@ -12,6 +12,7 @@ import dev.pinch.app.data.Level
 import dev.pinch.app.data.Limit
 import dev.pinch.app.data.Usage
 import dev.pinch.app.data.UsageRepo
+import dev.pinch.app.data.sameWindow
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -234,7 +235,7 @@ class CoreTest {
         // Jumping straight past both says the higher one only.
         assertEquals(95, Alerts.warnFor(Limit("Session", 97, w1), null))
         // A new window starts quiet again.
-        assertEquals(80, Alerts.warnFor(Limit("Session", 81, 2_000L), "$w1:95"))
+        assertEquals(80, Alerts.warnFor(Limit("Session", 81, w1 + 5 * 3_600_000L), "$w1:95"))
         assertNull(Alerts.warnFor(null, null))
     }
 
@@ -255,5 +256,15 @@ class CoreTest {
         assertNull(Updates.parse("""{"tag_name":"v9.0.0","html_url":"https://evil.example/releases/tag/v9.0.0"}"""))
         assertNull(Updates.parse("""{"tag_name":"v1.5.0","html_url":"https://github.com/YoussefAbdelkawy/Pinch/releases/tag/v1.5.0","prerelease":true}"""))
         assertNull(Updates.parse("not json"))
+    }
+
+    /** Anthropic's reset time wobbles by seconds: that is still the same window, so no second alert. */
+    @Test fun wobblingResetTimeIsTheSameWindow() {
+        val at = 1_790_000_000_000L
+        assertNull(Alerts.warnFor(Limit("Session", 82, at + 1_300), "$at:80"))
+        assertEquals(80, Alerts.warnFor(Limit("Session", 82, at + 5 * 3_600_000L), "$at:80"))
+        assertNull(Alerts.warnFor(Limit("Week", 82, null), "null:80"))
+        assertTrue(sameWindow(at, at - 2_000))
+        assertTrue(!sameWindow(at, null))
     }
 }
