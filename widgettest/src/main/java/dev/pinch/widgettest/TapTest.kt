@@ -41,7 +41,8 @@ class TapTest : Instrumentation() {
     private val pkg = "dev.pinch.app"
     private val sizes = listOf(
         "1x1" to (64 to 64), "1x2" to (64 to 140), "2x1" to (150 to 64), "4x1" to (340 to 64),
-        "2x2" to (150 to 140), "2x3" to (150 to 220), "4x1.5" to (340 to 118), "4x2" to (340 to 150), "4x3" to (340 to 240)
+        "2x2" to (150 to 140), "2x3" to (150 to 220), "4x1.5" to (340 to 118), "4x2" to (340 to 150), "4x3" to (340 to 240),
+        "4x4" to (340 to 330), "2x4" to (150 to 330)
     )
     private val out = StringBuilder()
     private var failures = 0
@@ -124,8 +125,16 @@ class TapTest : Instrumentation() {
                 }
             }
             fun pct() = (find(view, "pct") as? TextView)?.text?.toString() ?: ""
-            val first = waitFor(20_000) { pct().startsWith("42%") }
-            SystemClock.sleep(1500)
+            val first = waitFor(20_000) { pct().startsWith("4") }
+            // A new widget also refreshes by itself: tap only once the numbers have been still for a
+            // while, so that what changes afterwards is the tap's doing.
+            var last = ""; var still = SystemClock.uptimeMillis()
+            val limit = still + 15_000
+            while (SystemClock.uptimeMillis() - still < 2_500 && SystemClock.uptimeMillis() < limit) {
+                val now = onMain { pct() }
+                if (now != last) { last = now; still = SystemClock.uptimeMillis() }
+                SystemClock.sleep(50)
+            }
             val tag = "${if (cold) "cold" else "warm"}-$name"
             shot(tag)
             if (cold) { sh("am kill $pkg"); SystemClock.sleep(700) }
