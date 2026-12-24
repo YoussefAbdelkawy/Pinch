@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Pinch"
-include(":app")
+include(":app", ":widgettest")
