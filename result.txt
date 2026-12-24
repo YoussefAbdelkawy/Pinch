@@ -1,0 +1,25 @@
+
+FAIL warm-1x1    arrow=false appOpened=true  firstDraw= 2154ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=0 spinnerLeft=false wasDead=false
+FAIL warm-1x2    arrow=false appOpened=true  firstDraw= 1068ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=0 spinnerLeft=false wasDead=false
+ok   warm-2x1    arrow=true  appOpened=false firstDraw=  889ms feedback=  394ms newNumbers= 1154ms 44%->45% stage=0 spinnerLeft=false wasDead=false
+ok   warm-4x1    arrow=true  appOpened=false firstDraw= 1221ms feedback=  756ms newNumbers= 2359ms 44%->45% stage=0 spinnerLeft=false wasDead=false
+FAIL warm-2x2    arrow=false appOpened=true  firstDraw= 1072ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=0 spinnerLeft=false wasDead=false
+ok   warm-2x3    arrow=true  appOpened=false firstDraw=  587ms feedback=  395ms newNumbers= 1120ms 44%->45% stage=0 spinnerLeft=false wasDead=false
+FAIL warm-4x1.5  arrow=false appOpened=true  firstDraw=  937ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=120 spinnerLeft=false wasDead=false
+ok   warm-4x2    arrow=true  appOpened=false firstDraw=  937ms feedback=  608ms newNumbers= 1501ms 44%->45% stage=120 spinnerLeft=false wasDead=false
+ok   warm-4x3    arrow=true  appOpened=false firstDraw= 1101ms feedback= 1509ms newNumbers= 2825ms 44%->45% stage=120 spinnerLeft=false wasDead=false
+ok   warm-4x4    arrow=true  appOpened=false firstDraw=  523ms feedback=  497ms newNumbers= 1000ms 44%->45% stage=120 spinnerLeft=false wasDead=false
+ok   warm-2x4    arrow=true  appOpened=false firstDraw=  638ms feedback=  340ms newNumbers= 1095ms 44%->45% stage=0 spinnerLeft=false wasDead=false
+FAIL cold-1x1    arrow=false appOpened=true  firstDraw=  568ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=0 spinnerLeft=false wasDead=true
+FAIL cold-1x2    arrow=false appOpened=true  firstDraw=  718ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=0 spinnerLeft=false wasDead=true
+ok   cold-2x1    arrow=true  appOpened=false firstDraw=  699ms feedback=  842ms newNumbers= 1501ms 44%->45% stage=0 spinnerLeft=false wasDead=true
+ok   cold-4x1    arrow=true  appOpened=false firstDraw=  756ms feedback=  826ms newNumbers= 1683ms 43%->44% stage=0 spinnerLeft=false wasDead=true
+FAIL cold-2x2    arrow=false appOpened=true  firstDraw=  687ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=0 spinnerLeft=false wasDead=true
+ok   cold-2x3    arrow=true  appOpened=false firstDraw=  687ms feedback=  830ms newNumbers= 1512ms 44%->45% stage=0 spinnerLeft=false wasDead=true
+FAIL cold-4x1.5  arrow=false appOpened=true  firstDraw=  726ms feedback=   -1ms newNumbers=   -1ms 44%->44% stage=120 spinnerLeft=false wasDead=true
+ok   cold-4x2    arrow=true  appOpened=false firstDraw=  628ms feedback= 1224ms newNumbers= 1739ms 44%->45% stage=120 spinnerLeft=false wasDead=true
+ok   cold-4x3    arrow=true  appOpened=false firstDraw= 1026ms feedback= 1205ms newNumbers= 1765ms 44%->45% stage=120 spinnerLeft=false wasDead=true
+ok   cold-4x4    arrow=true  appOpened=false firstDraw=  648ms feedback= 1368ms newNumbers= 1578ms 44%->45% stage=120 spinnerLeft=false wasDead=true
+ok   cold-2x4    arrow=true  appOpened=false firstDraw=  864ms feedback=  839ms newNumbers= 1393ms 44%->45% stage=0 spinnerLeft=false wasDead=true
+
+WIDGET-TEST FAILED (8)
