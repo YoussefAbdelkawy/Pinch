@@ -10,6 +10,7 @@ import dev.pinch.app.art.Themes
 import dev.pinch.app.data.History
 import dev.pinch.app.data.Level
 import dev.pinch.app.data.Limit
+import dev.pinch.app.data.Plan
 import dev.pinch.app.data.Usage
 import dev.pinch.app.data.UsageRepo
 import dev.pinch.app.data.sameWindow
@@ -57,7 +58,7 @@ class CoreTest {
         assertEquals(0, u.heartHalves)
         assertEquals(13, u.weekly!!.percent)
         assertNull(u.weekly!!.resetsAt)
-        assertEquals("Max 20x", u.plan)
+        assertEquals("", u.plan) // extra usage says nothing about the plan
         assertTrue(u.models.isEmpty())
     }
 
@@ -225,18 +226,43 @@ class CoreTest {
     }
 
     @Test fun alertsWarnOncePerThresholdAndWindow() {
+        val two = setOf(80, 95)
         val w1 = 1_000L
-        assertNull(Alerts.warnFor(Limit("Session", 79, w1), null))
-        assertEquals(80, Alerts.warnFor(Limit("Session", 80, w1), null))
+        assertNull(Alerts.warnFor(Limit("Session", 79, w1), null, two))
+        assertEquals(80, Alerts.warnFor(Limit("Session", 80, w1), null, two))
         // Already said 80 for this window: quiet until 95.
-        assertNull(Alerts.warnFor(Limit("Session", 90, w1), "$w1:80"))
-        assertEquals(95, Alerts.warnFor(Limit("Session", 96, w1), "$w1:80"))
-        assertNull(Alerts.warnFor(Limit("Session", 100, w1), "$w1:95"))
+        assertNull(Alerts.warnFor(Limit("Session", 90, w1), "$w1:80", two))
+        assertEquals(95, Alerts.warnFor(Limit("Session", 96, w1), "$w1:80", two))
+        assertNull(Alerts.warnFor(Limit("Session", 100, w1), "$w1:95", two))
         // Jumping straight past both says the higher one only.
-        assertEquals(95, Alerts.warnFor(Limit("Session", 97, w1), null))
+        assertEquals(95, Alerts.warnFor(Limit("Session", 97, w1), null, two))
         // A new window starts quiet again.
-        assertEquals(80, Alerts.warnFor(Limit("Session", 81, w1 + 5 * 3_600_000L), "$w1:95"))
-        assertNull(Alerts.warnFor(null, null))
+        assertEquals(80, Alerts.warnFor(Limit("Session", 81, w1 + 5 * 3_600_000L), "$w1:95", two))
+        assertNull(Alerts.warnFor(null, null, two))
+    }
+
+    @Test fun alertsFollowThePickedLevels() {
+        val w = 1_000L
+        fun at(pct: Int, said: String?, vararg levels: Int) = Alerts.warnFor(Limit("Session", pct, w), said, levels.toSet())
+        assertNull(at(100, null)) // none picked
+        assertEquals(50, at(55, null, 50, 100))
+        assertNull(at(99, "$w:50", 50, 100))
+        assertEquals(100, at(100, "$w:50", 50, 100))
+        // A lower level added later has already been passed: a higher one was said.
+        assertNull(at(85, "$w:80", 50, 80))
+    }
+
+    @Test fun planComesFromTheProfile() {
+        fun plan(org: String, account: String = "{}") = Plan.nameFrom(JSONObject("""{"account":$account,"organization":$org}"""))
+        // Pro with extra usage used to be called Max.
+        assertEquals("Pro", plan("""{"organization_type":"claude_pro","rate_limit_tier":"default_claude_ai","has_extra_usage_enabled":true}"""))
+        assertEquals("Max 5x", plan("""{"organization_type":"claude_max","rate_limit_tier":"default_claude_max_5x"}"""))
+        assertEquals("Max 20x", plan("""{"organization_type":"claude_max","rate_limit_tier":"default_claude_max_20x","plan_display_name":"Claude Max"}"""))
+        assertEquals("Max", plan("""{"organization_type":"claude_max","rate_limit_tier":"something_new"}"""))
+        assertEquals("Ultra", plan("""{"organization_type":"claude_max","rate_limit_tier":"default_claude_max_20x","plan_display_name":"Ultra"}"""))
+        assertEquals("Pro", plan("""{"organization_type":null,"plan_display_name":null}""", """{"has_claude_pro":true}"""))
+        assertEquals("", plan("""{"organization_type":"claude_new"}"""))
+        assertEquals("", Plan.nameFrom(JSONObject("{}")))
     }
 
     @Test fun updateVersionsCompare() {
@@ -261,9 +287,10 @@ class CoreTest {
     /** Anthropic's reset time wobbles by seconds: that is still the same window, so no second alert. */
     @Test fun wobblingResetTimeIsTheSameWindow() {
         val at = 1_790_000_000_000L
-        assertNull(Alerts.warnFor(Limit("Session", 82, at + 1_300), "$at:80"))
-        assertEquals(80, Alerts.warnFor(Limit("Session", 82, at + 5 * 3_600_000L), "$at:80"))
-        assertNull(Alerts.warnFor(Limit("Week", 82, null), "null:80"))
+        val two = setOf(80, 95)
+        assertNull(Alerts.warnFor(Limit("Session", 82, at + 1_300), "$at:80", two))
+        assertEquals(80, Alerts.warnFor(Limit("Session", 82, at + 5 * 3_600_000L), "$at:80", two))
+        assertNull(Alerts.warnFor(Limit("Week", 82, null), "null:80", two))
         assertTrue(sameWindow(at, at - 2_000))
         assertTrue(!sameWindow(at, null))
     }

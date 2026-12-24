@@ -89,7 +89,7 @@ class MainActivity : Activity() {
 
     /** What the screen shows of every account, so a refresh made elsewhere (the widget, the background) is noticed. */
     private fun stamp() = UsageRepo.cachedAll(this).entries.joinToString(";") { (a, s) ->
-        "$a|${s.usage?.fetchedAt}|${s.error}|${s.status?.indicator}|${s.status?.description}"
+        "$a|${s.usage?.fetchedAt}|${s.usage?.plan}|${s.error}|${s.status?.indicator}|${s.status?.description}"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -441,20 +441,24 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------- alerts, updates ----
 
     private fun alertsSection(box: LinearLayout) {
-        val flow = FlowLayout(this, dp(8))
-        flow.addView(chip(getString(R.string.alerts_warn), theme.accent, Settings.alertsWarn(this), withDot = false) {
-            Settings.setAlertsWarn(this, !Settings.alertsWarn(this))
+        box.addView(text(getString(R.string.alerts_levels), 14f, theme.text).apply { setPadding(0, 0, 0, dp(10)) })
+        val levels = Settings.alertLevels(this)
+        val pick = FlowLayout(this, dp(8))
+        for (level in Alerts.CHOICES) pick.addView(chip("$level%", theme.accent, level in levels, withDot = false) {
+            Settings.setAlertLevels(this, if (level in levels) levels - level else levels + level)
             askToNotify()
             build()
         })
+        box.addView(pick)
+        val flow = FlowLayout(this, dp(8))
         flow.addView(chip(getString(R.string.alerts_reset), theme.accent, Settings.alertsReset(this), withDot = false) {
             Settings.setAlertsReset(this, !Settings.alertsReset(this))
             askToNotify()
             build()
         })
-        box.addView(flow)
+        box.addView(flow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         box.addView(text(getString(R.string.alerts_note), 13f, theme.muted).apply { setPadding(0, dp(12), 0, 0) })
-        if ((Settings.alertsWarn(this) || Settings.alertsReset(this)) && !Alerts.permitted(this)) {
+        if (Settings.alertsOn(this) && !Alerts.permitted(this)) {
             box.addView(text(getString(R.string.alerts_permission), 13f, theme.muted).apply { setPadding(0, dp(10), 0, 0) })
             box.addView(button(getString(R.string.alerts_allow), secondary = true) { askToNotify(fromButton = true) },
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
@@ -481,7 +485,7 @@ class MainActivity : Activity() {
      */
     private fun askToNotify(fromButton: Boolean = false) {
         if (Build.VERSION.SDK_INT < 33 || Alerts.permitted(this)) return
-        if (!Settings.alertsWarn(this) && !Settings.alertsReset(this)) return
+        if (!Settings.alertsOn(this)) return
         val perm = android.Manifest.permission.POST_NOTIFICATIONS
         val asked = getSharedPreferences("alerts", Context.MODE_PRIVATE).getBoolean("asked", false)
         if (fromButton && asked && !shouldShowRequestPermissionRationale(perm)) {
@@ -907,6 +911,7 @@ class MainActivity : Activity() {
                 Accounts.setCurrent(app, target)
             }
             if (err == null) {
+                UsageRepo.forgetPlan(app, target)
                 val states = UsageRepo.refreshAll(app)
                 art.execute {
                     RefreshJob.schedule(app)
