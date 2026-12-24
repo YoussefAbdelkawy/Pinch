@@ -37,7 +37,7 @@ Permissions are kept to the minimum: internet, network state, vibration (the tap
 
 ## Known limits
 
-- The usage endpoint and the OAuth client belong to Claude Code and are undocumented; Anthropic may change them.
-- The token carries Claude Code's standard scopes (`user:profile user:inference`), broader than reading usage needs. The app only ever calls the usage endpoint, and only on the allow-listed hosts.
+- The usage and profile endpoints and the OAuth client belong to Claude Code and are undocumented; Anthropic may change them.
+- The token carries Claude Code's standard scopes (`user:profile user:inference`), broader than reading usage needs. With it the app calls the usage endpoint and, about twice a day, the profile endpoint for the name of your plan, and only on the allow-listed hosts. The profile answer also holds your name and email address; Pinch reads the plan and keeps nothing else of it.
 - A rooted or otherwise compromised phone can read any app's memory; no app can defend against that.
 - **For maintainers:** the release signing key is the crown jewel. Whoever holds it can ship "updates" that phones accept. Keep it and its password offline (a password manager, an encrypted USB stick), never in the repository.

@@ -49,13 +49,26 @@ object Settings {
     fun demo(context: Context): Boolean = BuildConfig.DEBUG && prefs(context).getBoolean("demo", false)
     fun setDemo(context: Context, on: Boolean) = prefs(context).edit().putBoolean("demo", on).apply()
 
-    /** Warn at 80% and 95% of the session or the week. */
-    fun alertsWarn(context: Context): Boolean = prefs(context).getBoolean("alerts_warn", true)
-    fun setAlertsWarn(context: Context, on: Boolean) = prefs(context).edit().putBoolean("alerts_warn", on).apply()
+    /**
+     * The percentages of the session or the week to warn at; none is no warnings. Until they are
+     * picked: 80 and 95, or none if the single switch there was before 1.6 had been turned off.
+     */
+    fun alertLevels(context: Context): Set<Int> {
+        val p = prefs(context)
+        val picked = p.getString("alert_levels", null)
+            ?: return if (p.getBoolean("alerts_warn", true)) setOf(80, 95) else emptySet()
+        return picked.split(',').mapNotNull { it.toIntOrNull() }.toSet()
+    }
+
+    fun setAlertLevels(context: Context, levels: Set<Int>) =
+        prefs(context).edit().putString("alert_levels", levels.sorted().joinToString(",")).apply()
 
     /** Say when the 5-hour session resets. */
     fun alertsReset(context: Context): Boolean = prefs(context).getBoolean("alerts_reset", true)
     fun setAlertsReset(context: Context, on: Boolean) = prefs(context).edit().putBoolean("alerts_reset", on).apply()
+
+    /** Any alert at all. */
+    fun alertsOn(context: Context): Boolean = alertsReset(context) || alertLevels(context).isNotEmpty()
 
     /** Ask GitHub once a day whether a newer Pinch is out. */
     fun checkUpdates(context: Context): Boolean = prefs(context).getBoolean("check_updates", true)

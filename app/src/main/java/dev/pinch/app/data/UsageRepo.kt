@@ -19,10 +19,16 @@ import java.util.concurrent.TimeUnit
 object UsageRepo {
 
     private const val USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
+    private const val PROFILE_URL = "https://api.anthropic.com/api/oauth/profile"
     private const val STATUS_URL = "https://status.claude.com/api/v2/summary.json"
     private const val PREFS = "usage_cache"
     private const val STATUS_WAIT_MS = 300L
     private const val USAGE_WAIT_MS = 30_000L
+    /** A plan changes rarely: ask twice a day, or sooner again after an attempt that failed. */
+    private const val PLAN_EVERY_MS = 12 * 3_600_000L
+    private const val PLAN_RETRY_MS = 3_600_000L
+    /** Only the very first time do the numbers wait for the plan's name. */
+    private const val PLAN_WAIT_MS = 1_500L
 
     data class State(
         val usage: Usage?,
@@ -44,7 +50,9 @@ object UsageRepo {
     /** The last numbers exactly as fetched. */
     private fun raw(context: Context, account: String): State {
         val p = prefs(context, account)
-        val usage = p.getString("usage", null)?.let { Usage.fromCache(it) }
+        // The plan is kept apart from the numbers. Up to 1.5 it was guessed and stored with them;
+        // that guess called Pro with extra usage "Max", so it is not shown any more.
+        val usage = p.getString("usage", null)?.let { Usage.fromCache(it) }?.copy(plan = p.getString("plan", "") ?: "")
         return State(usage, p.getString("error", null), status(context))
     }
 
@@ -58,7 +66,7 @@ object UsageRepo {
 
     /** Stores numbers as if just fetched; used by the debug demo hook. */
     fun store(context: Context, account: String, usage: Usage, status: ServiceStatus?, error: String? = null) {
-        prefs(context, account).edit().putString("usage", usage.toJson()).putString("error", error).apply()
+        prefs(context, account).edit().putString("usage", usage.toJson()).putString("plan", usage.plan).putString("error", error).apply()
         status?.let { saveStatus(context, it) }
     }
 
@@ -137,7 +145,34 @@ object UsageRepo {
         !sameWindow(old.resetsAt, new.resetsAt) && (new.resetsAt == null || new.resetsAt > old.resetsAt) && new.percent < old.percent
 
     /** Forgets an account's numbers (it was removed). The shared status stays. */
-    fun clear(context: Context, account: String) = prefs(context, account).edit().remove("usage").remove("error").commit()
+    fun clear(context: Context, account: String) = prefs(context, account).edit().remove("usage").remove("error")
+        .remove("plan").remove("plan_next").commit()
+
+    /** After a sign-in, which may be to another Claude account: ask for the plan afresh. */
+    fun forgetPlan(context: Context, account: String) = prefs(context, account).edit().remove("plan").remove("plan_next").commit()
+
+    /**
+     * Asks for the plan's name when it is time to, beside the numbers so it costs them nothing.
+     * Of the whole profile only that name is kept.
+     */
+    private fun askPlan(context: Context, account: String, token: String): FutureTask<Unit>? {
+        val p = prefs(context, account)
+        val now = System.currentTimeMillis()
+        // Further off than ever set: the phone's clock was turned back.
+        if (p.getLong("plan_next", 0) - now in 1..PLAN_EVERY_MS) return null
+        return FutureTask {
+            val r = Http.get(PROFILE_URL, headers(token))
+            val name = try {
+                if (r.code == 200 && r.body != null) Plan.nameFrom(JSONObject(r.body)) else null
+            } catch (_: Exception) {
+                null
+            }
+            val edit = p.edit().putLong("plan_next", now + if (name == null) PLAN_RETRY_MS else PLAN_EVERY_MS)
+            // An attempt that failed leaves the name from before.
+            if (name != null) edit.putString("plan", name)
+            edit.apply()
+        }.also { Thread(it).start() }
+    }
 
     /**
      * Told whenever stored numbers change (a refresh from the widget or the background), for
@@ -154,15 +189,24 @@ object UsageRepo {
     private fun fetchUsage(context: Context, account: String): Pair<Usage?, String?> {
         val token = ClaudeAuth.accessToken(context, account)
             ?: return null to (ClaudeAuth.lastError(account) ?: "auth_error")
+        var plan = askPlan(context, account, token)
         var r = callUsage(token)
         if (r.code == 401 || r.code == 403) {
             val fresh = ClaudeAuth.refresh(context, account, force = true)
                 ?: return null to (ClaudeAuth.lastError(account) ?: "auth_error")
+            // The old token got no plan either.
+            if (plan != null) {
+                await(plan)
+                prefs(context, account).edit().remove("plan_next").apply()
+                plan = askPlan(context, account, fresh)
+            }
             r = callUsage(fresh)
         }
         return when {
             r.code == 200 && r.body != null -> try {
-                val u = Usage.parse(JSONObject(r.body))
+                val p = prefs(context, account)
+                if (plan != null && !p.contains("plan")) await(plan)
+                val u = Usage.parse(JSONObject(r.body), p.getString("plan", "") ?: "")
                 // A 200 with none of the fields we know means Anthropic reshaped the endpoint:
                 // say so plainly instead of showing old numbers as if nothing happened.
                 if (u.session == null && u.weekly == null && u.models.isEmpty()) null to "format_changed" else u to null
@@ -176,10 +220,17 @@ object UsageRepo {
         }
     }
 
-    private fun callUsage(token: String) = Http.get(
-        USAGE_URL,
-        mapOf("Authorization" to "Bearer $token", "anthropic-beta" to "oauth-2025-04-20")
-    )
+    private fun callUsage(token: String) = Http.get(USAGE_URL, headers(token))
+
+    private fun headers(token: String) = mapOf("Authorization" to "Bearer $token", "anthropic-beta" to "oauth-2025-04-20")
+
+    private fun await(plan: FutureTask<Unit>) {
+        try {
+            plan.get(PLAN_WAIT_MS, TimeUnit.MILLISECONDS)
+        } catch (_: Exception) {
+            // Slow: the name shows from the next redraw on.
+        }
+    }
 
     private fun fetchStatus(): ServiceStatus? {
         val r = Http.get(STATUS_URL)
