@@ -23,7 +23,8 @@ object History {
     data class Window(val endsAt: Long, val peak: Int)
 
     private const val FILE = "history.csv"
-    private const val KEEP_MS = 35L * 24 * 3_600_000
+    /** The charts look back 7 days; a day more so the first window in view is whole. */
+    private const val KEEP_MS = 8L * 24 * 3_600_000
     /** An unchanged reading is still kept this often, so the chart knows the phone was watching. */
     private const val SAME_EVERY_MS = 30L * 60_000
     const val SESSION_MS = 5L * 3_600_000
@@ -35,7 +36,7 @@ object History {
         val all = load(context, account)
         val last = all.lastOrNull()
         if (last != null && last.session == p.session && last.week == p.week &&
-            last.sessionReset == p.sessionReset && now - last.t < SAME_EVERY_MS) return@synchronized
+            sameWindow(last.sessionReset, p.sessionReset) && now - last.t < SAME_EVERY_MS) return@synchronized
         val kept = all.filter { now - it.t < KEEP_MS } + p
         val f = file(context, account)
         val tmp = File(f.parentFile, "$FILE.tmp")

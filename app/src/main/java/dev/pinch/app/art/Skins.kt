@@ -1,6 +1,8 @@
 package dev.pinch.app.art
 
 import android.content.Context
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /** A colour and the pixels it covers, in Clawd's grid (rows above his head are negative). */
 class SkinLayer(val color: Int, val px: List<Pair<Int, Int>>)
@@ -32,13 +34,23 @@ object Skins {
         val am = context.assets
         am.list("skins")?.sorted()?.forEach { file ->
             if (!file.endsWith(".txt")) return@forEach
-            val text = am.open("skins/$file").bufferedReader(Charsets.UTF_8).use { it.readText() }
-            parse(file.removeSuffix(".txt"), text)?.let { out[it.id] = it }
+            load(context, file.removeSuffix(".txt"))?.let { out[it.id] = it }
         }
         return out.also { cache = it }
     }
 
-    fun get(context: Context, id: String): Skin = all(context)[id] ?: CLASSIC
+    private val loaded = ConcurrentHashMap<String, Skin>()
+
+    /** One skin. Reads only its own file: the widget needs one or two of them, not all. */
+    fun get(context: Context, id: String): Skin =
+        if (id == CLASSIC.id) CLASSIC else cache?.get(id) ?: loaded[id] ?: load(context, id) ?: CLASSIC
+
+    private fun load(context: Context, id: String): Skin? = try {
+        val text = context.assets.open("skins/$id.txt").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        parse(id, text)?.also { loaded[id] = it }
+    } catch (_: IOException) {
+        null
+    }
 
     fun parse(id: String, raw: String): Skin? {
         val m = Regex("(?s)^\\s*---\\s*\\r?\\n(.*?)\\r?\\n---\\s*\\r?\\n?(.*)$").find(raw.removePrefix(BOM)) ?: return null

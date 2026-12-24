@@ -62,241 +62,223 @@
                 android:textColor="#FF8B8B94"
                 android:textSize="11sp" />
 
-            <ImageView
-                android:id="@+id/refresh"
-                android:layout_width="40dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="-5dp"
-                android:layout_marginBottom="-5dp"
-                android:layout_marginEnd="-4dp"
-                android:contentDescription="@string/refresh"
-                android:paddingStart="16dp"
-                android:paddingEnd="4dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp"
-                android:src="@drawable/ic_refresh" />
-
-            <!-- Shown for a tap: the arrow gives one quick turn. Square content so it turns round. -->
-            <ProgressBar
-                android:id="@+id/refresh_nudge"
-                android:layout_width="40dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="-5dp"
-                android:layout_marginBottom="-5dp"
-                android:layout_marginEnd="-4dp"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/refresh_nudge"
-                android:indeterminateTint="#FF8B8B94"
-                android:paddingStart="17dp"
-                android:paddingEnd="5dp"
-                android:paddingTop="7dp"
-                android:paddingBottom="7dp"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <!-- The stage Clawd walks on spans the whole width; the big number sits over its left end. -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginTop="4dp">
-
-            <FrameLayout
-                android:id="@+id/stage"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/clawd">
-
-                <!-- The whole stage, one composed frame per child, flipped by the launcher. -->
-                <ViewFlipper
-                    android:id="@+id/stage_anim"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:autoStart="true"
-                    android:flipInterval="100" />
-            </FrameLayout>
-
-            <LinearLayout
-                android:id="@+id/left"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:minWidth="76dp"
-                android:orientation="vertical"
-                android:paddingEnd="8dp">
-
-                <TextView
-                    android:id="@+id/pct"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:includeFontPadding="false"
-                    android:text="@string/dash_pct"
-                    android:textColor="#FFF4F4F5"
-                    android:textSize="28sp"
-                    android:shadowColor="#CC000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="3" />
-
-                <TextView
-                    android:id="@+id/left_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:textColor="#FF8B8B94"
-                    android:textSize="11sp"
-                    android:shadowColor="#CC000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="3" />
-
-                <ViewFlipper
-                    android:id="@+id/hearts"
-                    android:layout_width="46dp"
-                    android:layout_height="12dp"
-                    android:layout_marginTop="3dp"
-                    android:autoStart="true"
-                    android:flipInterval="160" />
-            </LinearLayout>
-
-        </FrameLayout>
-
-        <!-- Session bar -->
-        <include layout="@layout/widget_bar_session" />
-
-        <LinearLayout
-            android:id="@+id/session_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:orientation="horizontal">
-
-            <Chronometer
-                android:id="@+id/session_reset"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:singleLine="true"
-                android:textColor="#FFE4E4E7"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/session_note"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:singleLine="true"
-                android:textColor="#FFE4E4E7"
-                android:textSize="12sp"
-                android:text="@string/loading" />
-
-            <TextView
-                android:id="@+id/session_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:text="@string/session_5h"
-                android:textColor="#FF8B8B94"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <!-- Week -->
-        <LinearLayout
-            android:id="@+id/week_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="bottom"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/week_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.08"
-                android:text="@string/week"
-                android:textColor="#FFB4B4BC"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/week_pct"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingStart="6dp"
-                android:textColor="#FFF4F4F5"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/week_reset"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:singleLine="true"
-                android:textColor="#FF8B8B94"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <include layout="@layout/widget_bar_week" />
-
-        <!-- Most used model -->
-        <LinearLayout
-            android:id="@+id/model_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="bottom"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/model_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.08"
-                android:text="@string/top_model"
-                android:textColor="#FFB4B4BC"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/model_value"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:singleLine="true"
-                android:textColor="#FFE4E4E7"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Footer: service status and freshness -->
-        <LinearLayout
-            android:id="@+id/footer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/status"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:singleLine="true"
-                android:textColor="#FFD4D4D8"
-                android:textSize="11sp" />
-
             <TextView
                 android:id="@+id/updated"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="24dp"
                 android:paddingStart="6dp"
                 android:singleLine="true"
                 android:textColor="#FF6B7280"
                 android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- The header stays at the top, by the refresh arrow, however tall the widget is; the rest
+             centres itself in the space below. (With the header centred too, the arrow slid
+             away from its large touch area on a tall widget: a tap a little off opened the app.) -->
+        <LinearLayout
+            android:id="@+id/body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <!-- The stage Clawd walks on spans the whole width; the big number sits over its left end. -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="4dp">
+
+                <FrameLayout
+                    android:id="@+id/stage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/clawd">
+
+                    <!-- The whole stage, one composed frame per child, flipped by the launcher. -->
+                    <ViewFlipper
+                        android:id="@+id/stage_anim"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:autoStart="true"
+                        android:flipInterval="100" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/left"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:minWidth="76dp"
+                    android:orientation="vertical"
+                    android:paddingEnd="8dp">
+
+                    <TextView
+                        android:id="@+id/pct"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:includeFontPadding="false"
+                        android:text="@string/dash_pct"
+                        android:textColor="#FFF4F4F5"
+                        android:textSize="28sp"
+                        android:shadowColor="#CC000000"
+                        android:shadowDx="0"
+                        android:shadowDy="1"
+                        android:shadowRadius="3" />
+
+                    <TextView
+                        android:id="@+id/left_text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:singleLine="true"
+                        android:textColor="#FF8B8B94"
+                        android:textSize="11sp"
+                        android:shadowColor="#CC000000"
+                        android:shadowDx="0"
+                        android:shadowDy="1"
+                        android:shadowRadius="3" />
+
+                    <ViewFlipper
+                        android:id="@+id/hearts"
+                        android:layout_width="46dp"
+                        android:layout_height="12dp"
+                        android:layout_marginTop="3dp"
+                        android:autoStart="true"
+                        android:flipInterval="160" />
+                </LinearLayout>
+
+            </FrameLayout>
+
+            <!-- Session bar -->
+            <include layout="@layout/widget_bar_session" />
+
+            <LinearLayout
+                android:id="@+id/session_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:orientation="horizontal">
+
+                <Chronometer
+                    android:id="@+id/session_reset"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:textColor="#FFE4E4E7"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/session_note"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:textColor="#FFE4E4E7"
+                    android:textSize="12sp"
+                    android:text="@string/loading" />
+
+                <TextView
+                    android:id="@+id/session_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="@string/session_5h"
+                    android:textColor="#FF8B8B94"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Week -->
+            <LinearLayout
+                android:id="@+id/week_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/week_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.08"
+                    android:text="@string/week"
+                    android:textColor="#FFB4B4BC"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/week_pct"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="6dp"
+                    android:textColor="#FFF4F4F5"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/week_reset"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:singleLine="true"
+                    android:textColor="#FF8B8B94"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <include layout="@layout/widget_bar_week" />
+
+            <!-- Most used model -->
+            <LinearLayout
+                android:id="@+id/model_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="bottom"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/model_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.08"
+                    android:text="@string/top_model"
+                    android:textColor="#FFB4B4BC"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/model_value"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:singleLine="true"
+                    android:textColor="#FFE4E4E7"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Footer: service status -->
+            <LinearLayout
+                android:id="@+id/footer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:textColor="#FFD4D4D8"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
     <!-- With several accounts, at sizes with no room for the name: the account's letter. Tap: next account. -->
@@ -306,7 +288,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
         android:layout_marginTop="5dp"
-        android:layout_marginEnd="6dp"
+        android:layout_marginEnd="38dp"
         android:background="@drawable/badge_bg"
         android:fontFamily="sans-serif-medium"
         android:minWidth="16dp"
@@ -331,13 +313,39 @@
         android:letterSpacing="0.5"
         android:textSize="11sp"
         android:visibility="gone" />
-    <!-- The refresh button's real touch area: bigger than the arrow, and on top of everything,
-         so a tap near the arrow refreshes instead of falling through to "open the app" on the
-         card behind it. Shown with the header (code sets it). -->
+    <!-- The refresh button. It sits on top of everything and is much bigger than its arrow, so a tap
+         near the arrow refreshes instead of falling through to "open the app" on the card behind.
+         The ripple is the launcher's own: it answers the finger before Pinch has even woken up. -->
     <FrameLayout
         android:id="@+id/refresh_hit"
         android:layout_width="64dp"
-        android:layout_height="44dp"
+        android:layout_height="48dp"
         android:layout_gravity="top|end"
-        android:contentDescription="@string/refresh" />
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/refresh">
+
+        <ImageView
+            android:id="@+id/refresh"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="9dp"
+            android:layout_marginEnd="14dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_refresh" />
+
+        <!-- Shown while the numbers are on their way: the same arrow, turning. -->
+        <ProgressBar
+            android:id="@+id/refresh_nudge"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="9dp"
+            android:layout_marginEnd="14dp"
+            android:importantForAccessibility="no"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/refresh_nudge"
+            android:indeterminateTint="#FF8B8B94"
+            android:visibility="gone" />
+    </FrameLayout>
 </FrameLayout>

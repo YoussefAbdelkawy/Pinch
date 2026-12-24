@@ -10,10 +10,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import dev.pinch.app.data.Limit
 import dev.pinch.app.data.Usage
+import dev.pinch.app.data.sameWindow
 import dev.pinch.app.ui.MainActivity
 
 /**
- * Notifications: a warning when the session or the week passes 80% and again at 95%, and a
+ * Notifications: a warning when the session or the week passes each level the user picked, and a
  * note when the 5-hour session resets. Checked after every successful fetch, wherever it came
  * from (the widget, the background, the app), so they work as long as refreshes do.
  *
@@ -22,23 +23,24 @@ import dev.pinch.app.ui.MainActivity
  */
 object Alerts {
 
-    val THRESHOLDS = intArrayOf(80, 95)
+    /** The levels to pick from. */
+    val CHOICES = listOf(50, 60, 70, 80, 90, 95, 100)
     private const val CHANNEL = "usage"
     private const val PREFS = "alerts"
 
-    /** The highest threshold [percent] has reached, or 0. */
-    fun level(percent: Int): Int = THRESHOLDS.filter { percent >= it }.maxOrNull() ?: 0
+    /** The highest of [levels] that [percent] has reached, or 0. */
+    fun level(percent: Int, levels: Set<Int>): Int = levels.filter { percent >= it }.maxOrNull() ?: 0
 
     /**
-     * The threshold to warn about now, or null. [said] is what was last said for this window
+     * The one of [levels] to warn about now, or null. [said] is what was last said for this window
      * ("resetsAt:level"); a different window counts as nothing said yet.
      */
-    fun warnFor(limit: Limit?, said: String?): Int? {
+    fun warnFor(limit: Limit?, said: String?, levels: Set<Int>): Int? {
         if (limit == null) return null
-        val lvl = level(limit.percent)
+        val lvl = level(limit.percent, levels)
         if (lvl == 0) return null
         val parts = said?.split(':')
-        val sameWindow = parts?.getOrNull(0) == limit.resetsAt.toString()
+        val sameWindow = parts != null && sameWindow(parts[0].toLongOrNull(), limit.resetsAt)
         val before = if (sameWindow) parts?.getOrNull(1)?.toIntOrNull() ?: 0 else 0
         return lvl.takeIf { it > before }
     }
@@ -52,9 +54,10 @@ object Alerts {
         val p = prefs(context)
         val edit = p.edit()
         val names = mapOf("session" to now.session, "week" to now.weekly)
-        if (Settings.alertsWarn(context)) for ((name, limit) in names) {
+        val levels = Settings.alertLevels(context)
+        for ((name, limit) in names) {
             val key = "${name}_$account"
-            val lvl = warnFor(limit, p.getString(key, null)) ?: continue
+            val lvl = warnFor(limit, p.getString(key, null), levels) ?: continue
             edit.putString(key, "${limit!!.resetsAt}:$lvl")
             val title = context.getString(
                 if (name == "session") R.string.alert_session_title else R.string.alert_week_title, lvl
@@ -85,7 +88,7 @@ object Alerts {
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun allowed(context: Context) =
-        (Settings.alertsWarn(context) || Settings.alertsReset(context)) && permitted(context) && !Settings.demo(context)
+        Settings.alertsOn(context) && permitted(context) && !Settings.demo(context)
 
     private fun post(context: Context, account: String, id: Int, title: String, body: String) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return

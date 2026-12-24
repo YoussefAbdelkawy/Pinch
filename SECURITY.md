@@ -27,7 +27,7 @@ Please report vulnerabilities privately through GitHub's **Report a vulnerabilit
 
 Usage percentages, reset times and look settings live in ordinary app-private storage; they are not secrets.
 
-Permissions are kept to the minimum: internet, network state, and the wake lock WorkManager needs for background refresh. The boot and foreground-service permissions WorkManager adds by default are removed, and class names are not obfuscated, because both are common antivirus triggers for sideloaded apps.
+Permissions are kept to the minimum: internet, network state, vibration (the tap you feel on refresh) and, if you turn alerts on, notifications. The app uses no libraries besides Kotlin's standard library, so nothing else can add permissions or code of its own. Class names are not obfuscated, because that is a common antivirus trigger for sideloaded apps.
 
 ## Deliberately not done (they would cost you in day-to-day use)
 
@@ -37,7 +37,7 @@ Permissions are kept to the minimum: internet, network state, and the wake lock 
 
 ## Known limits
 
-- The usage endpoint and the OAuth client belong to Claude Code and are undocumented; Anthropic may change them.
-- The token carries Claude Code's standard scopes (`user:profile user:inference`), broader than reading usage needs. The app only ever calls the usage endpoint, and only on the allow-listed hosts.
+- The usage and profile endpoints and the OAuth client belong to Claude Code and are undocumented; Anthropic may change them.
+- The token carries Claude Code's standard scopes (`user:profile user:inference`), broader than reading usage needs. With it the app calls the usage endpoint and, about twice a day, the profile endpoint for the name of your plan, and only on the allow-listed hosts. The profile answer also holds your name and email address; Pinch reads the plan and keeps nothing else of it.
 - A rooted or otherwise compromised phone can read any app's memory; no app can defend against that.
 - **For maintainers:** the release signing key is the crown jewel. Whoever holds it can ship "updates" that phones accept. Keep it and its password offline (a password manager, an encrypted USB stick), never in the repository.

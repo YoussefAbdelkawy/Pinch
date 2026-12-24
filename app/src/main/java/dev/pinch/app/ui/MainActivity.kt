@@ -52,7 +52,7 @@ import dev.pinch.app.auth.ClaudeAuth
 import dev.pinch.app.data.History
 import dev.pinch.app.data.UsageRepo
 import dev.pinch.app.widget.ClawdWidget
-import dev.pinch.app.widget.RefreshWorker
+import dev.pinch.app.widget.RefreshJob
 import dev.pinch.app.widget.WidgetRenderer
 import java.util.concurrent.Executors
 
@@ -62,7 +62,7 @@ import java.util.concurrent.Executors
  */
 class MainActivity : Activity() {
 
-    private val io = Executors.newSingleThreadExecutor()
+    private var onScreen = false
     private val main = Handler(Looper.getMainLooper())
     private lateinit var theme: Theme
     private var busy = false
@@ -80,7 +80,7 @@ class MainActivity : Activity() {
     /** The account the screen is about: its tab. */
     private val account get() = Accounts.current(this)
 
-    private val redraw = Runnable { if (!busy && !isFinishing && stamp() != shown) build() }
+    private val redraw = Runnable { if (!busy && !isFinishing && !isDestroyed && stamp() != shown) build() }
     // One refresh writes several keys: wait for the last before redrawing.
     private val usageChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         main.removeCallbacks(redraw)
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
 
     /** What the screen shows of every account, so a refresh made elsewhere (the widget, the background) is noticed. */
     private fun stamp() = UsageRepo.cachedAll(this).entries.joinToString(";") { (a, s) ->
-        "$a|${s.usage?.fetchedAt}|${s.error}|${s.status?.indicator}|${s.status?.description}"
+        "$a|${s.usage?.fetchedAt}|${s.usage?.plan}|${s.error}|${s.status?.indicator}|${s.status?.description}"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,12 +99,13 @@ class MainActivity : Activity() {
         // Redraw every widget on the home screen: one the launcher kept across a reinstall, or
         // one that missed its first update, comes back to life just by opening the app.
         val app = applicationContext
-        io.execute {
-            RefreshWorker.schedule(app)
+        art.execute {
+            RefreshJob.schedule(app)
             ClawdWidget.updateAll(app)
-            // Sideloaded, so no store says when a new version is out: ask GitHub (once a day).
-            if (Updates.check(app)) main.post { if (!isFinishing && !busy) build() }
         }
+        // Sideloaded, so no store says when a new version is out: ask GitHub (once a day). On a
+        // thread of its own: the usage numbers must not wait for it.
+        Thread { if (Updates.check(app)) main.post { if (!isFinishing && !isDestroyed && !busy) build() } }.start()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -130,6 +131,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        onScreen = true
         // Coming back from the browser with the code on the clipboard: point at the field.
         if (ClaudeAuth.hasPendingLogin(this, signInTarget())) codeInput?.requestFocus()
         // Opening the app is a good moment for fresh numbers, if the last ones are over a minute old.
@@ -144,15 +146,11 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        onScreen = false
         UsageRepo.unlisten(this, usageChanged)
         main.removeCallbacks(redraw)
         main.removeCallbacks(tick)
         super.onPause()
-    }
-
-    override fun onDestroy() {
-        io.shutdownNow()
-        super.onDestroy()
     }
 
     // ------------------------------------------------------------------ screen ----
@@ -268,7 +266,7 @@ class MainActivity : Activity() {
                     val cur = Settings.intervalMinutes(this)
                     for (m in intArrayOf(5, 15, 30, 60)) flow.addView(chip(getString(R.string.minutes, m), theme.accent, cur == m, withDot = false) {
                         Settings.setIntervalMinutes(this, m)
-                        RefreshWorker.schedule(this, replace = true)
+                        RefreshJob.schedule(this)
                         build()
                     })
                     box.addView(flow)
@@ -328,7 +326,7 @@ class MainActivity : Activity() {
     private val tick = object : Runnable {
         override fun run() {
             main.removeCallbacks(this)
-            if (isFinishing || ticks.isEmpty()) return
+            if (!onScreen || isFinishing || ticks.isEmpty()) return
             ticks.forEach { it() }
             main.postDelayed(this, 1_000)
         }
@@ -443,20 +441,24 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------- alerts, updates ----
 
     private fun alertsSection(box: LinearLayout) {
-        val flow = FlowLayout(this, dp(8))
-        flow.addView(chip(getString(R.string.alerts_warn), theme.accent, Settings.alertsWarn(this), withDot = false) {
-            Settings.setAlertsWarn(this, !Settings.alertsWarn(this))
+        box.addView(text(getString(R.string.alerts_levels), 14f, theme.text).apply { setPadding(0, 0, 0, dp(10)) })
+        val levels = Settings.alertLevels(this)
+        val pick = FlowLayout(this, dp(8))
+        for (level in Alerts.CHOICES) pick.addView(chip("$level%", theme.accent, level in levels, withDot = false) {
+            Settings.setAlertLevels(this, if (level in levels) levels - level else levels + level)
             askToNotify()
             build()
         })
+        box.addView(pick)
+        val flow = FlowLayout(this, dp(8))
         flow.addView(chip(getString(R.string.alerts_reset), theme.accent, Settings.alertsReset(this), withDot = false) {
             Settings.setAlertsReset(this, !Settings.alertsReset(this))
             askToNotify()
             build()
         })
-        box.addView(flow)
+        box.addView(flow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         box.addView(text(getString(R.string.alerts_note), 13f, theme.muted).apply { setPadding(0, dp(12), 0, 0) })
-        if ((Settings.alertsWarn(this) || Settings.alertsReset(this)) && !Alerts.permitted(this)) {
+        if (Settings.alertsOn(this) && !Alerts.permitted(this)) {
             box.addView(text(getString(R.string.alerts_permission), 13f, theme.muted).apply { setPadding(0, dp(10), 0, 0) })
             box.addView(button(getString(R.string.alerts_allow), secondary = true) { askToNotify(fromButton = true) },
                 LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
@@ -483,7 +485,7 @@ class MainActivity : Activity() {
      */
     private fun askToNotify(fromButton: Boolean = false) {
         if (Build.VERSION.SDK_INT < 33 || Alerts.permitted(this)) return
-        if (!Settings.alertsWarn(this) && !Settings.alertsReset(this)) return
+        if (!Settings.alertsOn(this)) return
         val perm = android.Manifest.permission.POST_NOTIFICATIONS
         val asked = getSharedPreferences("alerts", Context.MODE_PRIVATE).getBoolean("asked", false)
         if (fromButton && asked && !shouldShowRequestPermissionRationale(perm)) {
@@ -595,15 +597,26 @@ class MainActivity : Activity() {
         val hDp = (cell * rows).coerceAtLeast(cell)
         val holder = FrameLayout(this)
         box.addView(holder, LinearLayout.LayoutParams(dp(wDp), dp(hDp)).apply { topMargin = dp(14); gravity = Gravity.CENTER_HORIZONTAL })
-        try {
-            val acc = account
-            val rv = WidgetRenderer.build(
-                this, state, signedIn && ClaudeAuth.hasTokens(this, acc), wDp, hDp,
-                look = WidgetRenderer.look(this, acc), responsive = false, page = WidgetRenderer.Page.of(this, acc, -1)
-            )
-            holder.addView(rv.apply(applicationContext, holder))
-        } catch (_: Exception) {
-            holder.addView(text(getString(R.string.preview_unavailable), 13f, theme.muted))
+        // Drawn off the main thread, so the tab opens at once and the preview drops in.
+        val acc = account
+        val app = applicationContext
+        art.execute {
+            val rv = try {
+                WidgetRenderer.build(
+                    app, state, signedIn && ClaudeAuth.hasTokens(app, acc), wDp, hDp,
+                    look = WidgetRenderer.look(app, acc), responsive = false, page = WidgetRenderer.Page.of(app, acc, -1)
+                )
+            } catch (_: Exception) {
+                null
+            }
+            main.post {
+                if (isDestroyed) return@post
+                try {
+                    holder.addView(rv!!.apply(app, holder))
+                } catch (_: Exception) {
+                    holder.addView(text(getString(R.string.preview_unavailable), 13f, theme.muted))
+                }
+            }
         }
         box.addView(text(getString(R.string.any_size_hint), 12f, theme.muted).apply { setPadding(0, dp(12), 0, 0) })
         // Already on the home screen: say so, and keep "add" as a quiet option for a second one.
@@ -652,7 +665,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /** One tab per account, the open one lit, then "+ Add" while there is room (or the new one being added). */
     /** Usage, Look, Settings: a segmented bar, the open one lit. */
     private fun screenTabs(): View {
         val bar = LinearLayout(this).apply {
@@ -732,6 +744,7 @@ class MainActivity : Activity() {
         box.addView(flow)
     }
 
+    /** One tab per account, the open one lit, then "+ Add" while there is room (or the new one being added). */
     private fun accountTabs(adding: String?): View {
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -808,6 +821,9 @@ class MainActivity : Activity() {
         return box
     }
 
+    /** The skins as drawn for the grid, kept while the app is open. */
+    private val crabs = HashMap<String, android.graphics.Bitmap>()
+
     private fun skinGrid(box: LinearLayout) {
         val account = account
         val choice = Settings.skinChoice(this, account)
@@ -834,10 +850,10 @@ class MainActivity : Activity() {
                     background = pressable(if (on) Pix.mix(theme.card, theme.accent, 0.25f) else theme.bg, 10, if (on) theme.accent else 0)
                     isSelected = on
                     contentDescription = name
-                    setOnClickListener { Settings.setSkinChoice(this@MainActivity, account, id); ClawdWidget.updateAll(this@MainActivity); build() }
+                    setOnClickListener { Settings.setSkinChoice(this@MainActivity, account, id); redrawWidgets(); build() }
                 }
                 val img = ImageView(this).apply {
-                    setImageBitmap(WidgetRenderer.crabBitmap(Frame(), skin, sand))
+                    setImageBitmap(crabs.getOrPut("${skin.id}:$sand") { WidgetRenderer.crabBitmap(Frame(), skin, sand) })
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }
@@ -891,21 +907,24 @@ class MainActivity : Activity() {
                 Accounts.keep(app)
                 Settings.copyLook(app, from, target)
                 Accounts.add(app, target)
+                Accounts.setAdding(app, null)
+                Accounts.setCurrent(app, target)
             }
-            val states = if (err == null) UsageRepo.refreshAll(app) else null
+            if (err == null) {
+                UsageRepo.forgetPlan(app, target)
+                val states = UsageRepo.refreshAll(app)
+                art.execute {
+                    RefreshJob.schedule(app)
+                    ClawdWidget.updateAll(app, states)
+                }
+            }
             main.post {
                 busy = false
-                if (isFinishing) return@post
+                if (isFinishing || isDestroyed) return@post
                 if (err == null) {
                     input.text.clear()
                     clearClipboardIfCode(code)
                     secure(false)
-                    if (isNew) {
-                        Accounts.setAdding(app, null)
-                        Accounts.setCurrent(app, target)
-                    }
-                    RefreshWorker.schedule(app)
-                    ClawdWidget.updateAll(app, states)
                     Toast.makeText(app, R.string.connected, Toast.LENGTH_SHORT).show()
                     build()
                     // The second account is when names start to show: name both.
@@ -926,8 +945,9 @@ class MainActivity : Activity() {
         val app = applicationContext
         io.execute {
             val states = UsageRepo.refreshAll(app)
+            // The screen first, then the widgets behind it.
+            main.post { busy = false; if (!isFinishing && !isDestroyed) build() }
             ClawdWidget.updateAll(app, states)
-            main.post { busy = false; if (!isFinishing) build() }
         }
     }
 
@@ -964,7 +984,7 @@ class MainActivity : Activity() {
             .setView(frame)
             .setPositiveButton(R.string.save) { _, _ ->
                 Accounts.setName(this, id, input.text.toString())
-                ClawdWidget.updateAll(applicationContext)
+                redrawWidgets()
                 build()
                 then?.invoke()
             }
@@ -990,14 +1010,20 @@ class MainActivity : Activity() {
         History.clear(this, id)
         Settings.forgetLook(this, id)
         Accounts.remove(this, id)
-        ClawdWidget.updateAll(this)
+        redrawWidgets()
         build()
     }
 
     private fun setTheme(id: String) {
         Settings.setThemeChoice(this, account, id)
-        ClawdWidget.updateAll(this)
+        redrawWidgets()
         build()
+    }
+
+    /** The widgets follow in the background; the app itself does not wait for them. */
+    private fun redrawWidgets() {
+        val app = applicationContext
+        art.execute { ClawdWidget.updateAll(app) }
     }
 
     private fun pinWidget() {
@@ -1127,6 +1153,13 @@ class MainActivity : Activity() {
     private fun pxToDp(px: Int) = (px / resources.displayMetrics.density).toInt()
 
     companion object {
+        // These outlive the screen on purpose: a refresh or a sign-in under way when the phone is
+        // turned must finish. Cutting it off left "offline" on the widget, or threw away a code
+        // that works only once.
+        private val io = Executors.newSingleThreadExecutor()
+        /** For drawing (the widgets, the preview): never stuck behind a slow network, never on the main thread. */
+        private val art = Executors.newSingleThreadExecutor()
+
         /** Opens the app on this account's tab (from a widget's "sign in again"). */
         const val EXTRA_ACCOUNT = "dev.pinch.app.extra.ACCOUNT"
         private const val REQ_NOTIFY = 1

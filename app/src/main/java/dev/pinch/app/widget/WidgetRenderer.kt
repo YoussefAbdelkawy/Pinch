@@ -40,6 +40,8 @@ import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.stream.IntStream
+import kotlin.math.ceil
 
 /**
  * Builds the widget's RemoteViews. Home screen widgets cannot run animation code, so every
@@ -92,7 +94,8 @@ object WidgetRenderer {
     private val VARIANTS = listOf(
         Variant(Kind.MINI, 40, 40),       // 1x1: percent, bar, reset time
         Variant(Kind.MINI, 40, 110),      // 1x2: and the week
-        Variant(Kind.STRIP, 110, 40),     // 2x1 to 5x1: one row, everything side by side
+        Variant(Kind.STRIP, 110, 40),     // 2x1: one row, everything side by side
+        Variant(Kind.STRIP, 200, 40),     // 3x1 to 5x1: the same with room for words
         Variant(Kind.NARROW, 110, 110),   // 2x2
         Variant(Kind.NARROW, 110, 200),   // 2x3 and taller: header, hearts, week reset
         Variant(Kind.WIDE, 200, 110),     // 3 wide and up: the crab's stage
@@ -106,6 +109,30 @@ object WidgetRenderer {
     private fun pick(w: Int, h: Int): Variant =
         VARIANTS.filter { it.w <= w && it.h <= h }.minByOrNull { (w - it.w) * (w - it.w) + (h - it.h) * (h - it.h) }
             ?: VARIANTS.first()
+
+    /**
+     * What a tap on refresh is told, in place of the reset time for a moment. Without it a refresh
+     * that brought the same numbers looked like a button that does nothing.
+     */
+    enum class Note(val long: Int, val short: Int, val color: Int) {
+        WAIT(R.string.note_wait, R.string.note_wait_short, 0),
+        DONE(R.string.note_done, R.string.note_done_short, Themes.OK),
+        OFFLINE(R.string.note_offline, R.string.note_offline_short, Themes.WARN),
+        BUSY(R.string.note_busy, R.string.note_busy_short, Themes.WARN),
+        TRYING(R.string.note_trying, R.string.note_trying_short, Themes.WARN),
+        FAILED(R.string.note_failed, R.string.note_failed_short, Themes.WARN)
+    }
+
+    /**
+     * The variants to hand over for a widget the launcher shows at [sizes] (upright, sideways).
+     * The small ones are always there and cost nothing. Each wide one carries the whole crab
+     * loop, 120 frames to unpack, so only those in use go along; a resize redraws anyway.
+     */
+    private fun variantsFor(sizes: List<SizeF>): List<Variant> {
+        if (sizes.isEmpty()) return VARIANTS
+        val used = sizes.map { pick(ceil(it.width).toInt(), ceil(it.height).toInt()) }
+        return VARIANTS.filter { it.kind != Kind.WIDE || it in used }
+    }
 
     /** Pictures shared by every size variant, drawn once (the launcher stores each only once). */
     private class Art(val stage: List<Bitmap>, val flipMs: Int, val hearts: List<Bitmap>)
@@ -124,20 +151,37 @@ object WidgetRenderer {
         /** False for the in-app preview, which has a fixed size and wants that one layout. */
         responsive: Boolean = true,
         page: Page,
-        /** The refresh arrow gives one quick turn: the answer to a tap on it. */
-        nudge: Boolean = false
+        /** The sizes the launcher shows the widget at, when it says (Android 12+). */
+        sizes: List<SizeF> = emptyList(),
+        note: Note? = null,
+        /**
+         * Words and numbers only: the crab and the hearts are not mentioned at all, so on a widget
+         * already on screen they just carry on. A few kilobytes instead of ten megabytes, for an
+         * instant answer to a tap. A full redraw has to follow, as the launcher keeps the last one.
+         */
+        light: Boolean = false
     ): RemoteViews {
-        val art = art(context, state, signedIn, widthDp, act, look)
+        val variants = variants(widthDp, heightDp, sizes, responsive)
+        val art = if (light) null else art(context, state, signedIn, widthDp, act, look, variants)
         if (responsive && Build.VERSION.SDK_INT >= 31) {
-            return RemoteViews(VARIANTS.associate { k ->
-                SizeF(k.w.toFloat(), k.h.toFloat()) to one(context, state, signedIn, k, look, art, page, nudge)
+            return RemoteViews(variants.associate { k ->
+                SizeF(k.w.toFloat(), k.h.toFloat()) to one(context, state, signedIn, k, look, art, page, note)
             })
         }
-        return one(context, state, signedIn, pick(widthDp, heightDp), look, art, page, nudge)
+        return one(context, state, signedIn, variants.single(), look, art, page, note)
+    }
+
+    private fun variants(widthDp: Int, heightDp: Int, sizes: List<SizeF>, responsive: Boolean = true): List<Variant> =
+        if (responsive && Build.VERSION.SDK_INT >= 31) variantsFor(sizes) else listOf(pick(widthDp, heightDp))
+
+    /** Draws the crab's loop ahead of time, so the full redraw that needs it is ready at once. */
+    fun prepare(context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, heightDp: Int, sizes: List<SizeF>, look: Look) {
+        art(context, state, signedIn, widthDp, null, look, variants(widthDp, heightDp, sizes))
     }
 
     private fun art(
-        context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, act: List<Frame>?, look: Look
+        context: Context, state: UsageRepo.State, signedIn: Boolean, widthDp: Int, act: List<Frame>?, look: Look,
+        variants: List<Variant>
     ): Art {
         val theme = look.theme
         val usage = state.usage
@@ -150,6 +194,9 @@ object WidgetRenderer {
             halves in 1..2 -> hearts(halves, 1f).let { still -> listOf(still, hearts(halves, 0.6f)) + List(5) { still } }
             else -> listOf(hearts(halves, 1f))
         }
+
+        // Too small for the crab in every shape it takes: nothing to draw.
+        if (variants.none { it.kind == Kind.WIDE }) return Art(emptyList(), 0, hearts)
 
         // The stage: one seamless loop of composed frames (scene + moving things + crab).
         // The stage spans the full width, under the big number too, so Clawd can roam all of it.
@@ -171,10 +218,13 @@ object WidgetRenderer {
         val scale = (4 downTo 2).firstOrNull { cost(it, beats.size) <= budget } ?: 2
         val stride = if (cost(scale, beats.size) <= budget) 1 else 2
         val bg = Scenes.background(theme.scene, stageW, hour)
-        val frames = beats.indices.step(stride).map { t ->
-            Stage.compose(bg, theme.scene, hour, t, beats.size, beats[t], look.skin).toBitmap(scale, Bitmap.Config.RGB_565)
+        // The frames do not depend on each other: draw them on every core at once.
+        val frames = arrayOfNulls<Bitmap>((beats.size + stride - 1) / stride)
+        IntStream.range(0, frames.size).parallel().forEach { i ->
+            val t = i * stride
+            frames[i] = Stage.compose(bg, theme.scene, hour, t, beats.size, beats[t], look.skin).toBitmap565(scale)
         }
-        return Art(frames, (Stage.FRAME_MS * stride).toInt(), hearts).also { if (act == null) synchronized(lastArt) { lastArt[key] = it } }
+        return Art(frames.map { it!! }, (Stage.FRAME_MS * stride).toInt(), hearts).also { if (act == null) synchronized(lastArt) { lastArt[key] = it } }
     }
 
     /**
@@ -186,8 +236,8 @@ object WidgetRenderer {
     }
 
     private fun one(
-        context: Context, state: UsageRepo.State, signedIn: Boolean, k: Variant, look: Look, art: Art,
-        page: Page, nudge: Boolean
+        context: Context, state: UsageRepo.State, signedIn: Boolean, k: Variant, look: Look, art: Art?,
+        page: Page, note: Note?
     ): RemoteViews {
         val theme = look.theme
         val v = RemoteViews(
@@ -200,6 +250,8 @@ object WidgetRenderer {
         )
         // Everything but the full layout is short of width: notes there are the short ones.
         val small = k.kind != Kind.WIDE
+        val nudge = note == Note.WAIT
+        val tiny = k.kind == Kind.MINI || (k.kind == Kind.STRIP && k.w < 200)
         val usage = state.usage
         val session = usage?.session
         val week = usage?.weekly
@@ -244,7 +296,7 @@ object WidgetRenderer {
             session != null && numbers -> {
                 // A small muted "used" says which way the big number counts (it is not what is left).
                 val big = SpannableStringBuilder("${session.percent}%")
-                if (k.kind != Kind.MINI) {
+                if (!tiny) {
                     val at = big.length
                     big.append(" ").append(context.getString(R.string.used))
                     big.setSpan(android.text.style.RelativeSizeSpan(0.42f), at, big.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -264,16 +316,28 @@ object WidgetRenderer {
             }
         }
         when (k.kind) {
-            Kind.MINI -> v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, if (k.h >= 110) 26f else 22f)
+            Kind.MINI -> {
+                // One cell is about 60 dp: slim edges, so "100%" and the reset time fit whole.
+                val side = dp(context, 4)
+                v.setViewPadding(R.id.content, side, dp(context, 6), side, dp(context, 6))
+                v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 21f)
+            }
+            Kind.STRIP -> if (tiny) {
+                v.setViewPadding(R.id.content, dp(context, 12), dp(context, 6), dp(context, 30), dp(context, 6))
+                v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 20f)
+                for (id in intArrayOf(R.id.session_reset, R.id.session_note)) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, 11f)
+            }
             Kind.NARROW -> v.setTextViewTextSize(R.id.pct, TypedValue.COMPLEX_UNIT_SP, 30f)
             else -> {}
         }
 
         // ---- hearts and the stage
-        v.removeAllViews(R.id.hearts)
-        v.setViewVisibility(R.id.hearts, if (art.hearts.isEmpty()) View.GONE else View.VISIBLE)
-        for (h in art.hearts) v.addView(R.id.hearts, frame(context, h))
-        if (k.kind == Kind.WIDE) {
+        if (art != null) {
+            v.removeAllViews(R.id.hearts)
+            v.setViewVisibility(R.id.hearts, if (art.hearts.isEmpty()) View.GONE else View.VISIBLE)
+            for (h in art.hearts) v.addView(R.id.hearts, frame(context, h))
+        }
+        if (art != null && k.kind == Kind.WIDE) {
             v.removeAllViews(R.id.stage_anim)
             for (f in art.stage) v.addView(R.id.stage_anim, frame(context, f))
             v.setInt(R.id.stage_anim, "setFlipInterval", art.flipMs)
@@ -286,6 +350,7 @@ object WidgetRenderer {
         fun say(long: Int, short: Int, color: Int, vararg args: Any) =
             note(v, context.getString(if (small) short else long, *args), color)
         when {
+            note != null && !(authProblem && note != Note.WAIT) -> say(note.long, note.short, if (note.color == 0) theme.text else note.color)
             !signedIn -> say(R.string.tap_to_sign_in, R.string.tap_to_sign_in_short, Themes.WARN)
             state.error == "auth_error" -> say(R.string.sign_in_again, R.string.sign_in_again_short, if (page.multi) Themes.WARN else Themes.CRIT)
             state.error == "format_changed" -> say(R.string.api_changed, R.string.api_changed_short, Themes.WARN)
@@ -304,7 +369,7 @@ object WidgetRenderer {
                 val base = SystemClock.elapsedRealtime() + (session.resetsAt - System.currentTimeMillis())
                 v.setChronometer(
                     R.id.session_reset, base,
-                    context.getString(if (k.kind == Kind.MINI) R.string.resets_in_chrono_short else R.string.resets_in_chrono), true
+                    context.getString(if (tiny) R.string.resets_in_chrono_short else R.string.resets_in_chrono), true
                 )
                 v.setChronometerCountDown(R.id.session_reset, true)
             }
@@ -358,7 +423,7 @@ object WidgetRenderer {
                 show(R.id.week_row, k.h >= 110 && hasWeek)
                 show(R.id.week_bars, false)
                 show(R.id.week_reset, false)
-                v.setInt(R.id.content, "setGravity", Gravity.CENTER)
+                v.setInt(R.id.body, "setGravity", Gravity.CENTER)
             }
             Kind.NARROW -> {
                 val tall = k.h >= 200
@@ -367,7 +432,7 @@ object WidgetRenderer {
                 show(R.id.week_row, hasWeek)
                 show(R.id.week_bars, tall && hasWeek)
                 show(R.id.week_reset, tall && hasWeek)
-                v.setInt(R.id.content, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
+                v.setInt(R.id.body, "setGravity", Gravity.CENTER_VERTICAL or Gravity.START)
             }
             Kind.STRIP -> show(R.id.week_row, hasWeek)
             Kind.WIDE -> {
@@ -384,14 +449,18 @@ object WidgetRenderer {
         }
 
         // ---- several accounts: the name, the dots, or at the smallest sizes the account's letter
-        // The arrow lives in the header: its big touch area goes with it.
-        show(R.id.refresh_hit, headerShown)
+        // The refresh button is there at every size. At the smallest there is room for only one
+        // thing to tap, so the whole widget is the button (and the app has its own icon).
+        show(R.id.refresh_hit, k.kind != Kind.MINI)
         show(R.id.dots, page.multi && k.kind == Kind.WIDE && headerShown)
-        show(R.id.badge, page.multi && !headerShown && k.kind != Kind.STRIP)
+        show(R.id.badge, page.multi && !headerShown && (k.kind == Kind.MINI || k.kind == Kind.WIDE))
+        show(R.id.badge_low, page.multi && !headerShown && k.kind == Kind.NARROW)
         if (page.multi) {
             v.setTextViewText(R.id.dots, dots(page, theme))
-            v.setTextViewText(R.id.badge, page.name.take(1).uppercase())
-            v.setTextColor(R.id.badge, if (page.index in page.signedOut) Themes.WARN else theme.text)
+            for (id in intArrayOf(R.id.badge, R.id.badge_low)) {
+                v.setTextViewText(id, page.name.take(1).uppercase())
+                v.setTextColor(id, if (page.index in page.signedOut) Themes.WARN else theme.text)
+            }
             // One row tall: the name takes the place of "58% left".
             if (k.kind == Kind.STRIP) {
                 v.setTextViewText(R.id.left_text, page.name.uppercase())
@@ -411,17 +480,14 @@ object WidgetRenderer {
                 .putExtra(MainActivity.EXTRA_ACCOUNT, page.account),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        v.setOnClickPendingIntent(R.id.content, open)
+        val refresh = WidgetActions.pending(context, WidgetActions.ACTION_REFRESH)
+        v.setOnClickPendingIntent(R.id.content, if (k.kind == Kind.MINI && !authProblem) refresh else open)
         if (page.multi && page.widgetId >= 0) {
             val next = WidgetActions.next(context, page.widgetId)
-            for (id in intArrayOf(R.id.title, R.id.plan, R.id.dots, R.id.badge)) v.setOnClickPendingIntent(id, next)
+            for (id in intArrayOf(R.id.title, R.id.plan, R.id.dots, R.id.badge, R.id.badge_low)) v.setOnClickPendingIntent(id, next)
             if (k.kind == Kind.STRIP) v.setOnClickPendingIntent(R.id.left_text, next)
         }
-        // The turning arrow takes taps too: while it shows, the plain arrow is hidden, and a
-        // widget left on it (a redraw that landed after the result) had a dead refresh button.
-        val refresh = WidgetActions.pending(context, WidgetActions.ACTION_REFRESH)
-        v.setOnClickPendingIntent(R.id.refresh, refresh)
-        v.setOnClickPendingIntent(R.id.refresh_nudge, refresh)
+        // One button, always the same view, whether its arrow rests or turns.
         v.setOnClickPendingIntent(R.id.refresh_hit, refresh)
         if (k.kind == Kind.WIDE) v.setOnClickPendingIntent(
             R.id.stage,
@@ -466,6 +532,8 @@ object WidgetRenderer {
 
     private fun frame(context: Context, bmp: Bitmap) =
         RemoteViews(context.packageName, R.layout.widget_frame).apply { setImageViewBitmap(R.id.frame, bmp) }
+
+    private fun dp(context: Context, v: Int) = (v * context.resources.displayMetrics.density).toInt()
 
     private fun note(v: RemoteViews, text: String, color: Int) {
         v.setTextViewText(R.id.session_note, text)
@@ -574,6 +642,7 @@ object WidgetRenderer {
         return when (state.error) {
             null -> stamp
             "offline" -> context.getString(R.string.offline_since, stamp)
+            "auth_error" -> stamp
             else -> context.getString(R.string.stale_since, stamp)
         }
     }

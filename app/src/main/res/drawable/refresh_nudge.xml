@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The refresh arrow giving one quick turn when tapped, then resting where it started. Plays once:
-     the widget's ProgressBar starts it when it appears. -->
+<!-- The refresh arrow turning while a refresh is under way. The widget's ProgressBar starts it when
+     it appears. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
@@ -22,9 +22,10 @@
     <target android:name="arrow">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="450"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:duration="700"
+                android:interpolator="@android:interpolator/linear"
                 android:propertyName="rotation"
+                android:repeatCount="infinite"
                 android:valueFrom="0"
                 android:valueTo="360" />
         </aapt:attr>

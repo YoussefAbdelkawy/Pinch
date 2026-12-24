@@ -9,9 +9,9 @@ import android.os.SystemClock
 import dev.pinch.app.Settings
 
 /**
- * Refresh intervals under WorkManager's 15-minute floor. A non-waking alarm: it fires only
+ * Refresh intervals under the 15-minute floor for background jobs. A non-waking alarm: it fires only
  * while the phone is awake (when someone might look at the widget) and never wakes it up,
- * so a sleeping phone pays nothing for it. WorkManager's 15-minute job stays underneath as
+ * so a sleeping phone pays nothing for it. the 15-minute job ([RefreshJob]) stays underneath as
  * the backstop and re-arms this after a reboot.
  */
 class FastRefresh : BroadcastReceiver() {
@@ -24,7 +24,7 @@ class FastRefresh : BroadcastReceiver() {
             // A window just reset: show it at once from what we know (the numbers settle to 0%
             // on their own), then fetch to confirm and to let the crab celebrate. Anthropic's
             // numbers lag the reset by a moment, so the fetch waits a little.
-            RefreshWorker.refreshNow(context, RESET_GRACE_MS)
+            RefreshJob.refreshNow(context, RESET_GRACE_MS)
             val app = context.applicationContext
             val pending = goAsync()
             Thread {
@@ -37,7 +37,7 @@ class FastRefresh : BroadcastReceiver() {
             }.start()
             return
         }
-        RefreshWorker.refreshNow(context)
+        RefreshJob.refreshNow(context)
         arm(context)
     }
 

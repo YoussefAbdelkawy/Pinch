@@ -18,6 +18,7 @@ data class Usage(
     val session: Limit?,
     val weekly: Limit?,
     val models: List<Limit>,
+    /** The plan's name, or "" while it is not known. */
     val plan: String,
     val fetchedAt: Long
 ) {
@@ -61,8 +62,9 @@ data class Usage(
          * be present: a `limits` array (`session`, `weekly_all`, and `weekly_scoped` per model)
          * and fixed fields (`five_hour`, `seven_day`, `seven_day_<model>`). We merge them, so a
          * field moving from one shape to the other does not lose data.
+         * @param plan the plan's name; this answer does not carry it (see [Plan]).
          */
-        fun parse(json: JSONObject, now: Long = System.currentTimeMillis()): Usage {
+        fun parse(json: JSONObject, plan: String = "", now: Long = System.currentTimeMillis()): Usage {
             var session: Limit? = null
             var weekly: Limit? = null
             val models = linkedMapOf<String, Limit>()
@@ -100,13 +102,6 @@ data class Usage(
                 legacy(json, key, name)?.let { models[name.lowercase()] = it }
             }
 
-            val extra = json.optJSONObject("extra_usage")
-            val plan = when {
-                extra != null && extra.optBoolean("is_enabled", false) ->
-                    if (extra.optInt("monthly_limit", 0) >= 20000) "Max 20x" else "Max 5x"
-                session == null && weekly == null -> "Free"
-                else -> "Pro"
-            }
             return Usage(session, weekly, models.values.toList(), plan, now)
         }
 
@@ -155,6 +150,13 @@ data class Usage(
         )
     }
 }
+
+/**
+ * Whether two reset times mean the same window. Anthropic's reset time for one window can move by
+ * a few seconds from one answer to the next, so equal is too strict; windows are hours apart.
+ */
+fun sameWindow(a: Long?, b: Long?): Boolean =
+    if (a == null || b == null) a == b else kotlin.math.abs(a - b) < 10 * 60_000L
 
 /** optString gives "null" for JSON null; normalise that and "" to Kotlin null. */
 internal fun JSONObject.optStr(key: String): String? =

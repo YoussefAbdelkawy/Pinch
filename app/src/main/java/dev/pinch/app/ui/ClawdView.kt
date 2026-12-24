@@ -63,9 +63,11 @@ class ClawdView(context: Context) : View(context) {
 
     private fun reset() { key = ""; invalidate() }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        postDelayed(ticker, Stage.FRAME_MS)
+    /** Moves only while he can be seen: not with the app in the background or the screen off. */
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        removeCallbacks(ticker)
+        if (isVisible) postDelayed(ticker, Stage.FRAME_MS)
     }
 
     override fun onDetachedFromWindow() {
