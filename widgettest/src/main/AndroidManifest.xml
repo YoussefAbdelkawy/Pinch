@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><package android:name="dev.pinch.app" /></queries>
+    <instrumentation android:name=".TapTest" android:targetPackage="dev.pinch.widgettest" />
+    <application android:label="Pinch widget test">
+        <activity android:name=".HostActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+    </application>
+</manifest>
